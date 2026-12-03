@@ -21,15 +21,17 @@ import { Sound, soundsOf } from './ui/sound';
 import { goalHtml, noRecords, openTasks, recordTask, showVerdict, verdictHtml } from './ui/tasks';
 import { Guide } from './ui/guide';
 import { RulePanel, activeRules, loadRuleSet } from './ui/rules';
+import { onMeter } from './ui/meters';
+import { closeTablet, home, markApp, registerApps, setStatus, showApp, tabletOpen, toggleTablet } from './ui/tablet';
 
 const $ = (id: string) => document.getElementById(id)!;
-const app = $('app'), menu = $('mb');
+const app = $('app');
 /** スマホ用レイアウト（style.css の @media と同じ条件） */
 const MOBILE = matchMedia('(max-width:720px),(max-height:500px)');
 /** 横向きスマホ：HUD は左の縦長、道具バーは右の縦並び（style.css と同じ条件） */
 const LAND = matchMedia('(max-height:500px) and (min-aspect-ratio:4/3)');
 
-/** 栽培モードで停電・ポンプの停止を起こすか（☰ の「イベント」。既定はなし。このブラウザに保存） */
+/** 栽培モードで停電・ポンプの停止を起こすか（タブレットの設定の「イベント」。既定はなし。このブラウザに保存） */
 const EVENTS_KEY = 'hydro-sim.events';
 let growEvents = false;
 try { growEvents = localStorage.getItem(EVENTS_KEY) === '1'; } catch { /* 保存できない環境では既定のまま */ }
@@ -46,10 +48,10 @@ let resultShown = false;
 const view = new View($('cv') as HTMLCanvasElement);
 const hud = new Hud(cropSpec(s), e => {
   markSeen('symptoms', `${e.factor}.${e.side}`);
-  if (!app.classList.contains('so')) menu.classList.add('nw');
+  // 観察メモが増えたら、タブレットの日誌に点を付ける
+  markApp('journal');
 });
 markSeen('crops', s.crop.id);
-$('zo').onclick = () => openZukan();
 
 type Mode = 'grow' | 'quiz' | 'farm';
 let mode: Mode = 'grow';
@@ -79,7 +81,7 @@ function setMode(m: Mode, seed = Date.now()) {
   app.classList.toggle('fm', m === 'farm');
   for (const [k, b] of modeBtns) b.classList.toggle('on', k === m);
   setToolScale(m === 'farm' ? BUSINESS.slotsPerRack : 1);
-  view.rig.goTo(m === 'quiz' ? '寄り' : '全景');
+  goCam(m === 'quiz' ? '寄り' : '全景');
   dirty = true;
 }
 const modeBtns = ([['grow', '栽培'], ['quiz', '症状診断'], ['farm', '経営']] as const).map(([k, label]) => {
@@ -89,8 +91,8 @@ const modeBtns = ([['grow', '栽培'], ['quiz', '症状診断'], ['farm', '経�
   b.onclick = () => {
     if (k === mode) return;
     setMode(k);
-    // スマホは ☰ を閉じて 3D を見せる
-    if (app.classList.contains('so')) menu.click();
+    // タブレットを閉じて新しいモードの 3D を見せる
+    closeTablet();
   };
   $('md').appendChild(b);
   return [k, b] as const;
@@ -113,7 +115,7 @@ function restart(crop = s.crop.id) {
   setSim(createSim({ crop, events: growEvents, seed: newSeed(), rules: activeRules(rules.set) }));
 }
 
-// 作物の選択（☰ の中）。育てている途中で変えるときは確かめる
+// 作物の選択（タブレットの設定）。育てている途中で変えるときは確かめる
 const cropBtns = Object.entries(CROPS).map(([id, c]) => {
   const b = document.createElement('button');
   b.textContent = shortName(c.name);
@@ -131,7 +133,7 @@ function markCrop() {
 }
 markCrop();
 
-// イベント（栽培モードの ☰）：あり にすると停電・ポンプの停止が起きる。なし に戻しても、起きている停電・止まったポンプはそのまま
+// イベント（栽培モードのタブレットの設定）：あり にすると停電・ポンプの停止が起きる。なし に戻しても、起きている停電・止まったポンプはそのまま
 const evBtns = ([[false, 'なし'], [true, 'あり']] as const).map(([v, label]) => {
   const b = document.createElement('button');
   b.textContent = label;
@@ -148,17 +150,16 @@ const evBtns = ([[false, 'なし'], [true, 'あり']] as const).map(([v, label])
   return [v, b] as const;
 });
 
-// 自動制御（栽培モードの ☰ と HUD の「⚙ 自動運転中」）。ルールはこのブラウザに保存する。
+// 自動制御（タブレットの「⚙ ルール」と HUD の「⚙ 自動運転中」）。ルールはこのブラウザに保存する。
 // 栽培の課題の途中は、自動制御の課題（rules）でなければ使えない
 const rules = new RulePanel({
   sim: () => s,
   locked: () => !!task && scenarioById(task.id).mode === 'grow' && !scenarioById(task.id).rules,
   apply: r => { setRules(s, r); dirty = true; },
 });
-$('ruo').onclick = () => { rules.open(); if (app.classList.contains('so')) menu.click(); };
 $('au').addEventListener('click', e => { if ((e.target as HTMLElement).closest('button[data-ru]')) rules.open(); });
 
-// ---- 課題（☰ の「課題」）。課題の栽培・経営は別の状態で遊び、やめたら課題の前の続きに戻す ----
+// ---- 課題（タブレットの「課題」）。課題の栽培・経営は別の状態で遊び、やめたら課題の前の続きに戻す ----
 
 /** 課題中の状態。finished は終わって記録したか、stash は課題を始める前の栽培・経営 */
 let task: { id: string; finished: boolean; stash: { s: SimState; farm: FarmState | null } } | null = null;
@@ -193,7 +194,7 @@ function startTask(id: string) {
   else if (run.mode === 'quiz') { setMode('quiz'); quiz.load(run.quiz); }
   else { task.stash.farm = farm.state; farm.reset(run.farm); setMode('farm'); }
   if (sc.guide) guide.start(); else guide.stop();
-  if (app.classList.contains('so')) menu.click();
+  closeTablet();
   dirty = true;
 }
 
@@ -225,7 +226,6 @@ function taskAction(a: string) {
     if (quizTask) setMode('grow');
   }
 }
-$('tko').onclick = () => openTasks(startTask, task?.id ?? null);
 quiz.again = () => (task ? startTask(task.id) : quiz.start(Date.now()));
 quiz.onDone = (score, of) => (task ? '' : recordQuiz(score, of));
 $('tg').addEventListener('click', e => {
@@ -256,7 +256,7 @@ function updateTask() {
   if (tg.dataset.h !== html) { tg.dataset.h = html; tg.innerHTML = html; }
 }
 
-// 効果音（☰ の「音」。既定はなし）。記録の新しい分から鳴らす
+// 効果音（タブレットの設定の「音」。既定はなし）。記録の新しい分から鳴らす
 const sound = new Sound();
 const sndBtns = ([[false, 'なし'], [true, 'あり']] as const).map(([v, label]) => {
   const b = document.createElement('button');
@@ -307,31 +307,35 @@ function slowOnAlarm(log: readonly { kind: string }[], from: number, fs: { outag
 // 画面サイズ・パネル位置から、3D がパネルに隠れない領域を決めてカメラを合わせ直す
 function layout() {
   const w = app.clientWidth, h = app.clientHeight, hb = $('hud').getBoundingClientRect(), bb = $('bar').getBoundingClientRect();
-  const sd = $('side').style, gd = $('gd').style;
+  // 右上のボタン（🎥・📱）：横向きスマホは右の道具バーの左に寄せる
+  $('tr').style.right = LAND.matches ? w - bb.left + 8 + 'px' : '';
+  const tb = $('tr').getBoundingClientRect();
+  const gd = $('gd').style, dt = $('dt').style;
+  // 栽培槽の詳細カード：PC は HUD の下（同じ幅）、スマホ縦は道具バーの上に下から、横向きスマホは HUD の右。3D の上に重ねる（3D の領域は変えない）
+  if (LAND.matches) Object.assign(dt, { left: hb.right + 8 + 'px', right: '', top: '8px', bottom: '', width: '260px', maxHeight: h - 16 + 'px' });
+  else if (MOBILE.matches) Object.assign(dt, { left: '8px', right: '8px', top: '', bottom: h - bb.top + 8 + 'px', width: '', maxHeight: bb.top - hb.bottom - 16 + 'px' });
+  else Object.assign(dt, { left: hb.left + 'px', right: '', top: hb.bottom + 8 + 'px', bottom: '', width: hb.width + 'px', maxHeight: bb.top - hb.bottom - 16 + 'px' });
   // 案内の吹き出し：道具バーの上（横向きスマホは道具バーの左）
   if (LAND.matches) Object.assign(gd, { left: '', right: w - bb.left + 8 + 'px', top: '8px', bottom: '', transform: '' });
   else Object.assign(gd, { left: '50%', right: '', top: '', bottom: h - bb.top + 8 + 'px', transform: 'translateX(-50%)' });
-  if (LAND.matches) {
-    // ☰ の中身は HUD と道具バーの間に開く
-    Object.assign(sd, { left: hb.right + 8 + 'px', right: w - bb.left + 8 + 'px', top: '8px', maxHeight: h - 16 + 'px' });
-    view.resize(w, h, [[hb.right + 8, 8, bb.left - 8, h - 8]]);
-  } else if (MOBILE.matches) {
-    Object.assign(sd, { left: '', right: '', top: hb.bottom + 8 + 'px', maxHeight: bb.top - hb.bottom - 16 + 'px' });
-    view.resize(w, h, [[10, hb.bottom + 8, w - 10, bb.top - 8]]);
+  // タブレットは 3D の上に重ねる窓なので、3D の領域には入れない
+  if (LAND.matches) view.resize(w, h, [[hb.right + 8, 8, bb.left - 8, h - 8]]);
+  else if (MOBILE.matches) {
+    const top = Math.max(hb.bottom, tb.bottom);
+    view.resize(w, h, [[10, top + 8, w - 10, bb.top - 8]]);
   } else {
-    Object.assign(sd, { left: '', right: '', top: '', maxHeight: '' });
-    // PC：左右のパネルの間（縦長）と、パネルの下（横長）の2候補。縦長の画面（タブレット縦など）では下が広くなる
-    const sb = $('side').getBoundingClientRect();
-    view.resize(w, h, [[hb.right + 10, 10, sb.left - 10, bb.top - 8], [10, Math.max(hb.bottom, sb.bottom) + 8, w - 10, bb.top - 8]]);
+    // PC：HUD の右（右上のボタンの左／下）と、HUD の下（横長）の候補から大きく映る方。縦長の画面（タブレット縦など）では下が広くなる
+    view.resize(w, h, [[hb.right + 10, 10, tb.left - 10, bb.top - 8], [hb.right + 10, tb.bottom + 8, w - 10, bb.top - 8], [10, hb.bottom + 8, w - 10, bb.top - 8]]);
   }
 }
 
-// 時間・カメラ・メニュー
+// 時間（時計のピルの中）・カメラ（右上の 🎥 で一覧）・作業用タブレット（右上の 📱）
 const sp = $('sp');
 const speedBtns = ([['⏸', 0], ['×1', 1], ['×4', 4], ['×16', 16]] as const).map(([label, v]) => {
   const b = document.createElement('button');
   b.textContent = label;
   if (v === speed) b.className = 'on';
+  b.title = v ? `1秒で ${v}時間進める` : '時間を止める（止めたままでも操作できる）';
   b.onclick = () => setSpeed(v);
   sp.appendChild(b);
   return [v, b] as const;
@@ -340,17 +344,68 @@ function setSpeed(v: number) {
   speed = v;
   for (const [k, b] of speedBtns) b.classList.toggle('on', k === v);
 }
-for (const k of Object.keys(PRESETS) as PresetName[]) {
+const camBtn = $('cmb'), tr = $('tr');
+const camBtns = (Object.keys(PRESETS) as PresetName[]).map(k => {
   const b = document.createElement('button');
   b.textContent = k;
-  b.onclick = () => view.rig.goTo(k);
+  b.onclick = () => { goCam(k); openCam(false); };
   $('cm').appendChild(b);
+  return [k, b] as const;
+});
+function goCam(k: PresetName, instant = false) {
+  view.rig.goTo(k, instant);
+  for (const [n, b] of camBtns) b.classList.toggle('on', n === k);
 }
-menu.onclick = () => {
-  const open = app.classList.toggle('so');
-  menu.setAttribute('aria-expanded', String(open));
-  menu.classList.remove('nw');
-};
+function openCam(open: boolean) {
+  tr.classList.toggle('co', open);
+  camBtn.setAttribute('aria-expanded', String(open));
+}
+camBtn.onclick = () => openCam(!tr.classList.contains('co'));
+// 一覧の外を押したら閉じる
+addEventListener('pointerdown', e => { if (!tr.contains(e.target as Node)) openCam(false); });
+
+// 栽培槽の詳細カード（3D の栽培槽・丸メーター・作物の名前を押して開閉。時間は止めない）
+function toggleDetail(open = !app.classList.contains('dto')) {
+  app.classList.toggle('dto', open);
+  $('cn').setAttribute('aria-expanded', String(open));
+  dirty = true;
+}
+$('cn').onclick = () => toggleDetail();
+$('dtx').onclick = () => toggleDetail(false);
+onMeter(() => { if (mode === 'grow') toggleDetail(); });
+// 3D を押した（ドラッグで回したのではない）ときに栽培槽に当たれば開閉する。経営モードはトレイに当たれば選ぶ
+{
+  const cv = $('cv');
+  let down: [number, number] | null = null;
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerup', e => {
+    if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) {
+      if (mode === 'grow' && view.hitsTank(e.clientX, e.clientY)) toggleDetail();
+      else if (mode === 'farm') {
+        // 経営モード：3D のトレイを押して選ぶ（棚カードと同じ選び方）
+        const t = view.hitsTray(e.clientX, e.clientY, farm.state.racks.length);
+        if (t) { farm.select(t.rack, t.slot); dirty = true; }
+      }
+    }
+    down = null;
+  });
+}
+// 作業用タブレット：アプリはモードごとに出し分ける（栽培＝課題・図鑑・日誌・推移・ルール・設定、症状診断＝課題・図鑑・設定、経営＝経営・帳簿・課題・図鑑・設定）
+$('tbm').onclick = () => { toggleTablet(); openCam(false); };
+registerApps([
+  { id: 'farm', icon: '📒', label: '経営', color: '#d9952f', visible: () => mode === 'farm', open: () => { farm.update(); showApp('farm'); } },
+  { id: 'book', icon: '🧾', label: '帳簿', color: '#b9814f', visible: () => mode === 'farm', open: () => farm.openBook('pl') },
+  { id: 'tasks', icon: '🎯', label: '課題', color: '#e07b67', visible: () => true, open: () => openTasks(startTask, task?.id ?? null) },
+  { id: 'zukan', icon: '📗', label: '図鑑', color: '#3f9b6b', visible: () => true, open: () => openZukan() },
+  { id: 'journal', icon: '📖', label: '日誌', color: '#8a7a5c', visible: () => mode === 'grow', open: () => showApp('journal') },
+  { id: 'trend', icon: '📈', label: '推移', color: '#3fa7c4', visible: () => mode === 'grow', open: () => showApp('trend') },
+  { id: 'rules', icon: '⚙️', label: 'ルール', color: '#3b78c8', visible: () => mode === 'grow', open: () => rules.open() },
+  { id: 'settings', icon: '🔧', label: '設定', color: '#7f8c6e', visible: () => true, open: () => showApp('settings') },
+], () => { dirty = true; });
+/** タブレットの上の帯の時刻（開いている間だけ書き換える） */
+function tabletStatus() {
+  if (tabletOpen()) setStatus($(mode === 'farm' ? 'fd' : mode === 'quiz' ? 'qh' : 'day').textContent ?? '');
+}
 const setToolScale = mountTools($('bar'), send);
 mountQuality($('qa'), q => view.setQuality(q));
 
@@ -361,12 +416,12 @@ if (!guided && noRecords()) startTask(SCENARIOS_FIRST);
 
 hud.update(s);
 layout();
-view.rig.goTo('全景', true);
+goCam('全景', true);
 addEventListener('resize', layout);
 document.fonts?.ready.then(layout);
-// 日誌が伸びる・☰ を開くなどでパネルの大きさが変わったときも合わせ直す
+// 警報・課題の目標などで HUD の大きさが変わったときも合わせ直す
 const ro = new ResizeObserver(() => layout());
-for (const id of ['hud', 'side', 'bar']) ro.observe($(id));
+for (const id of ['hud', 'bar', 'tr']) ro.observe($(id));
 
 let last = performance.now(), acc = 0, sinceHud = 0;
 /** fps の表示（画質の見出しの右）。1秒ごとに直近1秒の平均を出す。実機で画質を選ぶ目安 */
@@ -390,7 +445,7 @@ function loop(now: number) {
   if (mode === 'grow') hear(s.log, s.facility); else if (mode === 'farm') hear(farm.state.log, farm.state.facility);
   sinceHud += dt;
   if (mode === 'grow') {
-    if (dirty || sinceHud > 0.1) { hud.update(s); updateAlarm(); updateTask(); rules.refresh(); dirty = false; sinceHud = 0; }
+    if (dirty || sinceHud > 0.1) { hud.update(s); updateAlarm(); updateTask(); rules.refresh(); tabletStatus(); dirty = false; sinceHud = 0; }
     if (s.result && !resultShown) {
       resultShown = true;
       const t = task && taskVerdict ? { html: verdictHtml(scenarioById(task.id), taskVerdict), onAction: taskAction } : undefined;
@@ -398,7 +453,7 @@ function loop(now: number) {
       showResult(s.result, s.crop.id, restart, t, t ? '' : recordGrow(s.crop.id, s.result, { manual: manualCount(s), auto: autoCount(s) }));
       if (s.result.outcome === 'harvest') sound.play('harvest');
     }
-  } else if (dirty || sinceHud > 0.1) { if (mode === 'farm') farm.update(); updateAlarm(); updateTask(); dirty = false; sinceHud = 0; }
+  } else if (dirty || sinceHud > 0.1) { if (mode === 'farm') farm.update(); updateAlarm(); updateTask(); tabletStatus(); dirty = false; sinceHud = 0; }
   // 部屋の時計：進めている途中の端数（acc）も足して、朝夕の光を滑らかに変える。症状診断は昼の光で見せる
   if (mode === 'farm') view.frameFarm(farm.state, farm.rack, farm.slot, farm.sim ?? s, now / 1000, farm.blind, farm.state.hour + (speed ? acc : 0));
   else if (quiz.sim) view.frame(quiz.sim, now / 1000, quiz.blind, 12);
@@ -424,8 +479,17 @@ Object.assign(window, {
     /** 始め直す（作物 id を渡すとその作物で。確認なし） */
     restart,
     setSpeed,
-    camera(name: PresetName, instant = true) { view.rig.goTo(name, instant); },
-    toggleMenu() { menu.click(); },
+    camera(name: PresetName, instant = true) { goCam(name, instant); },
+    /** 栽培槽の詳細カードを開く・閉じる（引数なしで切り替え） */
+    detail(open?: boolean) { toggleDetail(open); },
+    /** タブレットを開く・閉じる（toggleMenu は昔の名前。撮影の手順の互換） */
+    toggleMenu() { toggleTablet(); },
+    /** タブレット：tablet() でホーム、tablet('journal') などでアプリ、tablet(null) で閉じる */
+    tablet(id?: string | null) {
+      if (id === null) { closeTablet(); return; }
+      home();
+      if (id) document.querySelector<HTMLButtonElement>(`#tbo [data-app="${id}"]`)?.click();
+    },
     renderInfo() { return { ...view.renderer.info.render }; },
     /** 症状診断モード：mode('quiz', seed) で始める。quiz.answer({factor:'ec',side:'high'})・quiz.next() で進める */
     mode: setMode,
@@ -438,7 +502,7 @@ Object.assign(window, {
     farmSend(c: FarmCommand) { const ok = farm.send(c); farm.update(); return ok; },
     /**
      * 設備のイベントを今のモードで起こす（確認用。停電は hours 時間、ポンプは栽培槽か選んでいる棚）。
-     * 抽選（栽培は ☰ のイベント あり、経営は常に）を待たずに起こす
+     * 抽選（栽培はタブレットの設定のイベント あり、経営は常に）を待たずに起こす
      */
     event(kind: 'outage' | 'pumpStop', hours = 4) {
       if (mode === 'farm') {
@@ -452,7 +516,7 @@ Object.assign(window, {
       dirty = true;
     },
     /**
-     * 自動制御ルール（v1.1）：rules('template') で今の作物のひな形、rules([...]) で任意の行、rules([]) で外す（保存しない。画面は ☰ の ⚙）。
+     * 自動制御ルール（v1.1）：rules('template') で今の作物のひな形、rules([...]) で任意の行、rules([]) で外す（保存しない。画面はタブレットの ⚙ ルール）。
      * 引数なしで今のルールを返す
      */
     rules(r?: Rule[] | 'template') {

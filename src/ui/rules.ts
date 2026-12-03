@@ -1,4 +1,4 @@
-// 自動制御ルールの画面（v1.1。栽培モードだけ）：☰ の「⚙ 自動制御」の窓（行の追加・編集・有効/無効・ひな形）と、HUD の自動運転中の表示。
+// 自動制御ルールの画面（v1.1。栽培モードだけ）：タブレットの「⚙ ルール」（行の追加・編集・有効/無効・ひな形）と、HUD の自動運転中の表示。
 // ルールはこのブラウザに保存し、始め直しても同じルールで回す（作物を変えたらひな形を入れ直すかは遊ぶ人が決める）
 
 import {
@@ -6,6 +6,7 @@ import {
   type DoseSupply, type Factor, type Rule, type SimEvent, type SimState,
 } from '../sim';
 import { readStore, writeStore } from './store';
+import { appOpen, closeTablet, showApp } from './tablet';
 
 const KEY = 'hydro-sim.rules';
 const $ = (id: string) => document.getElementById(id)!;
@@ -74,13 +75,11 @@ export interface RulePanelHost {
   apply(rules: Rule[]): void;
 }
 
-/** ☰ の「⚙ 自動制御」の窓 */
+/** タブレットの「⚙ ルール」 */
 export class RulePanel {
   set: RuleSet = loadRuleSet();
 
   constructor(private host: RulePanelHost) {
-    const box = $('ru');
-    box.onclick = e => { if (e.target === box) this.close(); };
     $('rup').addEventListener('click', e => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-ra]');
       if (b) this.action(b.dataset.ra!, b.closest<HTMLElement>('[data-i]')?.dataset.i);
@@ -89,13 +88,13 @@ export class RulePanel {
   }
 
   open(): void {
-    $('ru').style.display = 'flex';
     this.render();
+    showApp('rules');
   }
 
-  close(): void { $('ru').style.display = 'none'; }
+  close(): void { if (appOpen('rules')) closeTablet(); }
 
-  get isOpen() { return $('ru').style.display === 'flex'; }
+  get isOpen() { return appOpen('rules'); }
 
   /** 開いている間に呼ぶ：自動の操作の回数と行ごとの最近の動きを書き換える（入力中の欄は作り直さない） */
   refresh(): void {
@@ -133,7 +132,7 @@ export class RulePanel {
       + '<button data-ra="bad" title="上げる線と下げる線が同じで、待ち時間もない ON/OFF">悪い例</button></div>'
       + `<small class="rn">ひな形：適正帯の内側 2 割の線で上げ下げし、60 分待つ。悪い例：線が帯の真ん中で待ち時間なし（入れすぎて行き過ぎ、pH が上下に振れ続ける）。行は ${RULE_LIMIT} 本まで、上から順に別々に動きます。</small>`
       + `<small class="rn" id="rus"></small>`
-      + '<small class="rn">壁のモニタと推移グラフの「直近24時間」（PC）で、センサの読み・しきい値（破線）・自動の操作の印を見られます。</small>'
+      + '<small class="rn">壁のモニタと、タブレットの「📈 推移」・栽培槽の詳細の「直近24時間」で、センサの読み・しきい値（破線）・自動の操作の印を見られます。</small>'
       + '</div>';
     this.refresh();
   }

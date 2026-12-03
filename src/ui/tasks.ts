@@ -1,10 +1,11 @@
-// 課題の画面：☰ の「課題」一覧、課題中の目標（HUD の上）、達成の判定の表示。中身は scenarios.json と sim の judgeScenario から作る。
+// 課題の画面：タブレットの「課題」一覧、課題中の目標（HUD の上）、達成の判定の表示。中身は scenarios.json と sim の judgeScenario から作る。
 // 達成の記録と自己ベストはこのブラウザに保存する
 
 import { CROPS, SCENARIOS, scenarioById, type GoalCheck, type Scenario, type Verdict } from '../sim';
 import { qualityText, yen } from './records';
 import { shortName } from './result';
 import { readStore, writeStore } from './store';
+import { closeTablet, showApp } from './tablet';
 
 const KEY = 'hydro-sim.tasks';
 const $ = (id: string) => document.getElementById(id)!;
@@ -127,7 +128,7 @@ export function bindActions(root: HTMLElement, onAction: (a: string) => void): v
 
 /** 課題の一覧を開く。onStart に課題の id を渡す */
 export function openTasks(onStart: (id: string) => void, current: string | null): void {
-  const box = $('ts'), done = SCENARIOS.filter(s => records[s.id]?.cleared).length;
+  const done = SCENARIOS.filter(s => records[s.id]?.cleared).length;
   $('tsp').innerHTML = `<div class="zh"><h2>課題 ${done}/${SCENARIOS.length}</h2><button id="tsc" aria-label="閉じる">✕</button></div><div class="zl">`
     + SCENARIOS.map((sc, i) => {
       const r = records[sc.id], crop = sc.crop ? `・${shortName(CROPS[sc.crop].name)}` : '';
@@ -136,9 +137,7 @@ export function openTasks(onStart: (id: string) => void, current: string | null)
         + `<small>${MODE[sc.mode]}${crop}${sc.guide ? '・案内つき' : ''}${sc.rules ? '・⚙ 自動制御' : ''}${best}</small><p>${sc.brief}</p>`
         + `<button data-id="${sc.id}">${sc.id === current ? 'はじめから' : '挑戦する'}</button></div>`;
     }).join('') + '</div><small class="zn">課題の途中で別のモード・作物に変えると、課題をやめて元の続きに戻ります。</small>';
-  box.style.display = 'flex';
-  const close = () => { box.style.display = 'none'; };
-  for (const b of $('tsp').querySelectorAll<HTMLButtonElement>('button[data-id]')) b.onclick = () => { close(); onStart(b.dataset.id!); };
-  $('tsc').onclick = close;
-  box.onclick = e => { if (e.target === box) close(); };
+  showApp('tasks');
+  for (const b of $('tsp').querySelectorAll<HTMLButtonElement>('button[data-id]')) b.onclick = () => { closeTablet(); onStart(b.dataset.id!); };
+  $('tsc').onclick = () => closeTablet();
 }

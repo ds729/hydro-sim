@@ -1,4 +1,5 @@
-// 経営モードの画面：HUD の位置に棚（計器の読み・トレイ8枚・選んだトレイの操作）、☰ の中に現金・在庫・契約・記録、
+// 経営モードの画面：左上に時計と現金のピル・選んだ棚の丸メーター（計器の読み）・棚カード（棚の切り替え・トレイ8枚・選んだトレイの操作）、
+// タブレットの経営に今月の損益・在庫・契約・記録、
 // 帳簿（設備・月次損益・1トレイの見込み）は図鑑と同じ重ねた窓に出す。文言はここで作り、sim はイベントと数値だけを出す
 
 import {
@@ -6,8 +7,10 @@ import {
   type Band, type Contract, type EquipmentId, type Factor, type FarmCommand, type FarmState, type Ledger, type ShortCause,
   type SimState, type Tray,
 } from '../sim';
+import { meters, numBox, setClock } from './meters';
 import { shortName } from './result';
 import { SYMPTOMS } from './symptoms';
+import { appOpen, closeTablet, showApp } from './tablet';
 
 const $ = (id: string) => document.getElementById(id)!;
 const B = BUSINESS;
@@ -22,8 +25,6 @@ function setHtml(el: HTMLElement, html: string) {
   if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
 }
 
-/** [要因, 表示名, ゲージの下端, 上端, 小数桁]。HUD（栽培モード）と同じ目盛り */
-const GAUGES: [Factor, string, number, number, number][] = [['ec', 'EC', 0, 3, 2], ['ph', 'pH', 4, 8, 2], ['water', '液量 L', 0, 3, 2]];
 const EQUIP_ORDER: EquipmentId[] = ['rack', 'autoWater', 'probe', 'autoPh', 'fridge', 'led', 'sparePump', 'ups'];
 type BookTab = 'equip' | 'pl' | 'est';
 
@@ -54,7 +55,6 @@ export class FarmPanel {
   constructor(private f: FarmState, private onMonth: (l: Ledger) => void) {
     $('fms').onclick = () => this.send({ type: 'measure' });
     $('fbk').onclick = () => this.openBook('pl');
-    $('bk').onclick = e => { if (e.target === $('bk')) this.closeBook(); };
     // 在庫・契約・トレイの操作は書き換わる中身なので、押したボタンは data 属性で見分ける
     for (const id of ['fda', 'fst', 'fct', 'frk', 'bp']) $(id).addEventListener('click', e => this.onClick(e));
     this.seenLog = f.log.length;
@@ -74,14 +74,21 @@ export class FarmPanel {
     return applyFarmCommand(this.f, c);
   }
 
-  /** 道具バーの操作（養液）を選んでいる棚に向ける */
+  /** トレイを選ぶ（3D のトレイを押したとき。棚が変われば棚も） */
+  select(rack: number, slot: number): void {
+    if (rack !== this.rack) { this.rack = rack; this.trayBtns = []; $('ftr').innerHTML = ''; }
+    this.slot = slot;
+    this.update();
+  }
+
+  /** 道具（養液）の操作を選んでいる棚に向ける */
   rackId(): string { return this.f.racks[this.rack].id; }
 
   private onClick(e: Event) {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b || b.disabled) return;
     const d = b.dataset, f = this.f, r = f.racks[this.rack];
-    if (d.rk) { this.rack = +d.rk; this.slot = 0; this.trayBtns = []; $('ftr').innerHTML = ''; }
+    if (d.rk) this.select(+d.rk, 0);
     else if (d.sow) {
       const all = ($('fsa') as HTMLInputElement | null)?.checked;
       const slots = all ? r.slots.map((t, i) => (t ? -1 : i)).filter(i => i >= 0) : [this.slot];
@@ -105,15 +112,15 @@ export class FarmPanel {
     const f = this.f;
     if (this.rack >= f.racks.length) this.rack = 0;
     const d = farmDay(f), h = f.hour % 24;
-    $('fd').textContent = `Day ${d}（${WD[(d - 1) % 7]}）${h}時 ${!powered(f.facility) ? '⚡' : isLit(f.hour) ? '💡' : '🌙'}`;
-    $('fmo').textContent = `${f.ledger.month}か月目・現金`;
+    setClock($('fd'), `Day ${numBox(d)}（${WD[(d - 1) % 7]}）${numBox(h)}時 ${!powered(f.facility) ? '⚡' : isLit(f.hour) ? '💡' : '🌙'}`);
+    $('fmo').textContent = `${f.ledger.month}か月目`;
     $('fcash').textContent = yen(f.cash);
     this.racks();
     this.gauges();
     this.trays();
     this.detail();
     this.side();
-    if (this.bookTab) this.book();
+    if (this.bookTab && appOpen('book')) this.book();
     // 月の締め：時間を止めて損益を見せる
     for (const e of f.log.slice(this.seenLog)) if (e.kind === 'month') { this.onMonth(e.ledger); this.openBook('pl'); }
     this.seenLog = f.log.length;
@@ -132,64 +139,62 @@ export class FarmPanel {
 
   private gauges() {
     const f = this.f, v = f.readings[this.rackId()];
-    setHtml($('fg'), GAUGES.map(([k, label, lo, hi, dg]) => {
-      const band = rackBand(f, this.rack, k), p = (x: number) => (((x - lo) / (hi - lo)) * 100).toFixed(1);
-      const bg = band ? `linear-gradient(90deg,#d6454588 0 ${p(band[0])}%,#e0a10088 ${p(band[0])}% ${p(band[1])}%,#2f9e5b ${p(band[1])}% ${p(band[2])}%,#e0a10088 ${p(band[2])}% ${p(band[3])}%,#d6454588 ${p(band[3])}%)` : 'var(--bt)';
-      const x = Math.max(0, Math.min(100, ((v[k] - lo) / (hi - lo)) * 100));
-      return `<div class="row"><b>${label}</b><span>${v[k].toFixed(dg)}</span><div class="tr" style="background:${bg}"><div class="mk" style="left:${x}%"></div></div></div>`;
-    }).join(''));
+    // 帯は棚に植わっている作物の適正帯の重なり（空の棚は帯なし）
+    const bands = { ec: rackBand(f, this.rack, 'ec'), ph: rackBand(f, this.rack, 'ph'), water: rackBand(f, this.rack, 'water') };
     const ago = f.hour - f.readAt;
+    meters().update({ values: v, bands, title: `棚${this.rack + 1}の計器の読み（${f.equipment.probe ? '連続測定センサ' : `${when(f.readAt)}に読んだ値`}）` });
     $('fat').textContent = f.equipment.probe ? '連続測定センサ（毎時）' : `計器：${when(f.readAt)}${ago ? `（${ago}時間前）` : ''}`;
     ($('fms') as HTMLButtonElement).style.display = f.equipment.probe ? 'none' : '';
   }
 
+  /** トレイ8枚の小さな地図（3D の棚と同じ並び：上の段から、左・右）。押しても選べる。中身は色と title で */
   private trays() {
     const f = this.f, r = f.racks[this.rack], box = $('ftr');
     if (this.trayBtns.length !== r.slots.length) {
       box.innerHTML = '';
       this.trayBtns = r.slots.map((_, i) => {
         const b = document.createElement('button');
-        b.onclick = () => { this.slot = i; this.update(); };
+        b.onclick = () => this.select(this.rack, i);
         box.appendChild(b);
         return b;
       });
     }
     r.slots.forEach((t, i) => {
       const k = kindOf(t), b = this.trayBtns[i];
-      let html = `<i>${i + 1}</i>`;
-      if (!t) html += '<span>＋ 空き</span>';
+      let tip = `トレイ${i + 1}：`;
+      if (!t) tip += '空き';
       else {
-        const name = cropName(t.crop.id);
-        if (k === 'dead') html += `<span>${name}</span><em>枯れ</em>`;
-        else if (k === 'ripe') { const fr = freshness(t, f.hour); html += `<span>${name}</span><em>${fr < 1 ? `育ちすぎ −${Math.round((1 - fr) * 100)}%` : '収穫できる'}</em>`; }
-        else html += `<span>${name}</span><u><s style="width:${(t.crop.growth * 100).toFixed(0)}%"></s></u>`;
+        const name = cropName(t.crop.id), fr = k === 'ripe' ? freshness(t, f.hour) : 1;
+        tip += k === 'dead' ? `${name}・枯れ` : k === 'ripe' ? `${name}・${fr < 1 ? `育ちすぎ −${Math.round((1 - fr) * 100)}%` : '収穫できる'}` : `${name}・生育 ${Math.round(t.crop.growth * 100)}%`;
       }
-      setHtml(b, html);
+      // 育っている分だけ下から緑を満たす（収穫できる＝黄、枯れ＝赤の地に ✕）
+      setHtml(b, k === 'grow' ? `<s style="height:${(t!.crop.growth * 100).toFixed(0)}%"></s>` : k === 'dead' ? '✕' : k === 'ripe' ? '✓' : '');
+      b.title = b.ariaLabel = tip;
       b.className = `ft ${k}${t && k === 'grow' && t.crop.health < 50 ? ' weak' : ''}${i === this.slot ? ' sel' : ''}`;
     });
   }
 
   private detail() {
-    const f = this.f, r = f.racks[this.rack], t = r.slots[this.slot], k = kindOf(t), where = `棚${this.rack + 1}・トレイ${this.slot + 1}`;
+    const f = this.f, r = f.racks[this.rack], t = r.slots[this.slot], k = kindOf(t), where = `<b>${f.racks.length > 1 ? `棚${this.rack + 1}・` : ''}トレイ${this.slot + 1}</b>`;
     const count = (w: TrayKind) => r.slots.filter(x => kindOf(x) === w).length;
     let info = '', act = '';
     if (!t) {
-      info = `<b>${where}</b>：空き。播く作物を選ぶ（種と培地の費用。下は1トレイの見込み利益の最大）`;
-      act = '<div class="g">' + Object.keys(B.crops).map(id => {
+      info = `${where} 空き<small>播く作物を選ぶ（下は1トレイの見込み利益の最大）</small>`;
+      act = '<div class="g fsw">' + Object.keys(B.crops).map(id => {
         const e = trayEstimate(id, B, f.equipment, contractsOf(f).filter(c => !f.contracts[c.id].lost)), best = Math.max(...e.outlets.map(o => o.profit));
-        return `<button data-sow="${id}" title="${CROPS[id].note}">${cropName(id)}<small>${yen(e.cost.seed + e.cost.medium)} → 最大${signed(best)}</small></button>`;
+        return `<button data-sow="${id}" title="${CROPS[id].note}。種と培地 ${yen(e.cost.seed + e.cost.medium)}・1トレイの見込み利益の最大 ${signed(best)}">${cropName(id)}<small>${signed(best)}</small></button>`;
       }).join('') + `</div><label class="fa"><input type="checkbox" id="fsa">空きトレイ（${count('empty')}枚）全部に播く</label>`;
     } else {
       const name = cropName(t.crop.id), sown = (f.hour - t.sownAt) / 24;
       if (k === 'grow') {
         const eta = farmDay({ ...f, hour: t.sownAt + CROPS[t.crop.id].days * 24 });
-        info = `<b>${where}</b>：${name}　播いて ${sown.toFixed(1)}日・生育 ${Math.round(t.crop.growth * 100)}%・${vigor(t.crop.health)}<br><small>順調なら Day ${eta} に育ち終わる</small>`;
+        info = `${where} ${name}<small>生育 ${Math.round(t.crop.growth * 100)}%・${vigor(t.crop.health)}・播いて ${sown.toFixed(1)}日<br>順調なら Day ${eta} に育ち終わる</small>`;
       } else if (k === 'ripe') {
         const left = t.ripeAt! / 24 + B.crops[t.crop.id].windowDays - f.hour / 24, fr = freshness(t, f.hour);
-        info = `<b>${where}</b>：${name}　収穫できる（${vigor(t.crop.health)}）<br><small>${fr < 1 ? `適期を過ぎて価値 −${Math.round((1 - fr) * 100)}%。あと ${(left + B.overgrowDiscardDays).toFixed(1)}日で売れなくなる` : `適期はあと ${left.toFixed(1)}日`}</small>`;
+        info = `${where} ${name} <em class="ok">収穫できる</em><small>${vigor(t.crop.health)}・${fr < 1 ? `適期を過ぎて価値 −${Math.round((1 - fr) * 100)}%。あと ${(left + B.overgrowDiscardDays).toFixed(1)}日で売れなくなる` : `適期はあと ${left.toFixed(1)}日`}</small>`;
         act = `<div class="g"><button data-act="harvest" class="on">🧺 収穫</button><button data-act="harvest" data-all="1">収穫できる ${count('ripe')}枚を全部</button></div>`;
       } else {
-        info = `<b>${where}</b>：${name}　枯れた・売れない。片付けると播ける`;
+        info = `${where} ${name} <em class="ng">枯れた</em><small>売れない。片付けると播ける</small>`;
         act = `<div class="g"><button data-act="clear">🧹 片付け</button><button data-act="clear" data-all="1">枯れた ${count('dead')}枚を全部</button></div>`;
       }
     }
@@ -235,13 +240,13 @@ export class FarmPanel {
 
   openBook(tab: BookTab): void {
     this.bookTab = tab;
-    $('bk').style.display = 'flex';
     this.book();
+    showApp('book');
   }
 
   closeBook(): void {
     this.bookTab = null;
-    $('bk').style.display = 'none';
+    if (appOpen('book')) closeTablet();
   }
 
   private book() {
@@ -278,7 +283,7 @@ const SHORT: Record<ShortCause, [string, string]> = {
   sownLate: ['播くのが遅く、納品日までに育ち終わらなかった。', '納品日から「育つ日数＋1〜2日」さかのぼって播く（育つ日数は帳簿の見込み）。'],
   lowYield: ['収穫した量が納品量に足りなかった。', '1トレイの収量は等級と健康で変わる。納品量に対して余裕のある枚数を播く。'],
   soldOff: ['取り置き（納品の2日前から）より前に、在庫を卸に出していた。', '卸に出すのは、次の納品に要る分を残してから。'],
-  notSown: ['この作物を播いていなかった。', '☰ の契約で次の納品日を見て、そこから育つ日数をさかのぼって播く。'],
+  notSown: ['この作物を播いていなかった。', '📱 タブレットの経営（契約）で次の納品日を見て、そこから育つ日数をさかのぼって播く。'],
 };
 
 /** 原因・結果・対処の行（栽培日誌の観察メモと同じ形） */
@@ -319,7 +324,7 @@ function logHtml(f: FarmState): string {
         const o = contractById(e.offer);
         text = `📨 ${o.name}から取引の申し出（${cropName(o.crop)} ${o.grams}g・毎週${WD[o.weekday]}）`;
         cls = 'o';
-        note = '<div class="jw"><i>なぜ</i>納品を守って評判が上がった。☰ の契約で受けるか断る。</div>';
+        note = '<div class="jw"><i>なぜ</i>納品を守って評判が上がった。📱 タブレットの経営（契約）で受けるか断る。</div>';
         break;
       }
       case 'direct': text = `🏪 直売 ${e.grams.toFixed(0)}g ${yen(e.yen)}`; break;
@@ -375,7 +380,7 @@ function logHtml(f: FarmState): string {
     if (last && last.hour === e.hour && last.text === text && !note) last.n++;
     else rows.push({ hour: e.hour, text, n: 1, cls, memo: note });
   }
-  if (!rows.length) return '<small>空きトレイを押して種を播こう。契約の納品日（☰ の契約）から逆算して播くのがコツ。</small>';
+  if (!rows.length) return '<small>空きトレイを押して種を播こう。契約の納品日（📱 タブレットの経営の契約）から逆算して播くのがコツ。</small>';
   return rows.slice(-40).reverse().map(r => `<div class="jn${r.cls ? ' ' + r.cls : ''}"><small>${when(r.hour)}</small> <span class="jt">${r.text}${r.n > 1 ? ` ×${r.n}` : ''}</span>${r.memo ?? ''}</div>`).join('');
 }
 

@@ -8,6 +8,7 @@ import { shortName } from './result';
 import { readStore, writeStore } from './store';
 import { SYMPTOMS } from './symptoms';
 import { bestText, clearTasks, MODE, taskRecord } from './tasks';
+import { closeTablet, showApp } from './tablet';
 
 /** 出典の状態：確認済み・推定・未確認（一般的な目安）・ゲーム都合 */
 export type SourceStatus = 'checked' | 'estimate' | 'unverified' | 'game';
@@ -205,15 +206,13 @@ function legend(): string {
 
 /** 図鑑を開く */
 export function openZukan(tab: Tab = 'crops'): void {
-  const box = $('zk');
   $('zp').innerHTML = `<div class="zh"><h2>図鑑</h2><button id="zc" aria-label="閉じる">✕</button></div>`
     + `<div class="g3 zt">${TABS.map(([t, label]) => `<button data-t="${t}" class="${t === tab ? 'on' : ''}">${label}${count(t)}</button>`).join('')}</div>`
     + `<div class="zl">${(used.clear(), BODY[tab]())}${tab === 'records' ? '' : legend()}</div>`
     + '<small class="zn">※簡略化したモデルです。数値の確かさは札（確認済み・推定・未確認・ゲーム都合）で示しています。</small>';
-  box.style.display = 'flex';
+  showApp('zukan');
   for (const b of $('zp').querySelectorAll<HTMLButtonElement>('button[data-t]')) b.onclick = () => openZukan(b.dataset.t as Tab);
-  $('zc').onclick = () => { box.style.display = 'none'; };
-  box.onclick = e => { if (e.target === box) box.style.display = 'none'; };
+  $('zc').onclick = () => closeTablet();
   const clr = document.getElementById('zclr');
   if (clr) clr.onclick = () => {
     if (!confirm('課題の達成と自己ベストを消しますか？（図鑑の「見た」は残ります）')) return;

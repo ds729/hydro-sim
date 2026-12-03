@@ -8,8 +8,8 @@ const BED = 'bed';
 export const TOOLS: Tool[] = [
   { key: '1', icon: '🧪', label: '肥料', title: '肥料を10mL追加（ECが上がる）', command: { type: 'dose', target: BED, supply: 'fertilizer', amount: 10 } },
   { key: '2', icon: '💧', label: '水', title: '水を0.2L追加（ECが下がり、液量が増える）', command: { type: 'dose', target: BED, supply: 'water', amount: 0.2 } },
-  { key: '3', icon: '🔽', label: 'pHダウン', title: 'pHを0.3下げる', command: { type: 'dose', target: BED, supply: 'phDown', amount: 1 } },
-  { key: '4', icon: '🔼', label: 'pHアップ', title: 'pHを0.3上げる', command: { type: 'dose', target: BED, supply: 'phUp', amount: 1 } },
+  { key: '3', icon: '▼', label: 'pHダウン', title: 'pHを0.3下げる', command: { type: 'dose', target: BED, supply: 'phDown', amount: 1 } },
+  { key: '4', icon: '▲', label: 'pHアップ', title: 'pHを0.3上げる', command: { type: 'dose', target: BED, supply: 'phUp', amount: 1 } },
   { key: '5', icon: '♻️', label: '全交換', title: '養液を初期状態に入れ替える', command: { type: 'replaceSolution', target: BED } },
 ];
 
@@ -26,6 +26,8 @@ export function mountTools(bar: HTMLElement, send: (c: Command) => void): (n: nu
     const b = document.createElement('button'), p = price(t.command);
     b.className = 'tl';
     b.dataset.k = t.key;
+    // 道具ごとの色（淡い地＋色の縁の丸）。pH はリトマス紙に合わせて下げる＝赤・上げる＝青（style.css の --t-*）
+    b.style.setProperty('--tc', `var(--t-${t.command.type === 'dose' ? t.command.supply : 'solution'})`);
     b.title = `${t.title}（キー${t.key}）`;
     b.innerHTML = `<b>${t.icon}</b><span>${t.label}</span><em>${p ? '¥' + p : '無料'}</em>`;
     b.onclick = () => {
@@ -38,6 +40,11 @@ export function mountTools(bar: HTMLElement, send: (c: Command) => void): (n: nu
     bar.appendChild(b);
     prices.push([b.querySelector('em')!, p]);
   }
-  addEventListener('keydown', e => (bar.querySelector(`[data-k="${e.key}"]`) as HTMLButtonElement | null)?.click());
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // 欄に入力しているとき（ルールのしきい値など）は数字キーを道具に使わない
+    if ((e.target as HTMLElement | null)?.closest?.('input,select,textarea')) return;
+    (bar.querySelector(`[data-k="${e.key}"]`) as HTMLButtonElement | null)?.click();
+  });
   return n => { for (const [em, p] of prices) em.textContent = p ? '¥' + p * n : '無料'; };
 }

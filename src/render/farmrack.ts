@@ -50,6 +50,22 @@ export function trayPos(rack: number, slot: number): THREE.Vector3 {
   return new THREE.Vector3(RACK_X[rack] + TX[slot % 2], y, RACK_Z);
 }
 
+/** トレイの当たり判定の箱（トレイの底から苗の上まで。段の間隔 0.55m より低く） */
+const HIT_H = 0.4, hitBox = new THREE.Box3(), hitSize = new THREE.Vector3(TW, HIT_H, TD), hitAt = new THREE.Vector3(), hitP = new THREE.Vector3();
+
+/** 光線が当たるトレイ（手前のもの）。n は棚の台数。棚の枠の陰でも当てる（押して選ぶため） */
+export function hitTray(ray: THREE.Raycaster, n: number): { rack: number; slot: number } | null {
+  let best: { rack: number; slot: number } | null = null, bd = Infinity;
+  for (let r = 0; r < Math.min(n, MAX); r++) for (let s = 0; s < SLOTS; s++) {
+    const p = trayPos(r, s);
+    hitBox.setFromCenterAndSize(hitAt.set(p.x, p.y - TH / 2 + HIT_H / 2, p.z), hitSize);
+    if (!ray.ray.intersectBox(hitBox, hitP)) continue;
+    const d = hitP.distanceTo(ray.ray.origin);
+    if (d < bd) { bd = d; best = { rack: r, slot: s }; }
+  }
+  return best;
+}
+
 export class FarmRacks {
   readonly group = new THREE.Group();
   private frames: THREE.InstancedMesh;

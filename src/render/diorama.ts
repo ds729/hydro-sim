@@ -7,7 +7,7 @@ import { LIGHT, RULE_LIMIT, bedOf, cropSpec, diagnose, mulberry32, o2Fitness, po
 import { bakedShadow, boxSet, Builder, LED, mat, SLAB, type BoxSpec } from './build';
 import { loadModel } from './models';
 import { Monitor, type Blind } from './monitor';
-import { FarmRacks, RACK_TANK, tankWaterY } from './farmrack';
+import { FarmRacks, RACK_TANK, hitTray, tankWaterY } from './farmrack';
 import { DOSE_COLOR, Particles } from './particles';
 import { C_DEAD, Seedlings, SYMPTOM } from './seedling';
 
@@ -100,6 +100,8 @@ export class Diorama {
   private ruleFlash: number[] = [];
   /** 栽培槽（ガラス槽・浮きトレイ・苗・センサ）とセンサケーブル。経営モードでは隠して棚を出す */
   private tank!: THREE.Group;
+  /** 栽培槽を押したかの当たり判定に使う箱（ガラス槽） */
+  private tankHit!: THREE.Mesh;
   private cables: THREE.Object3D[] = [];
   /** 経営モードの栽培棚（初めて経営モードを描くときに作る） */
   private farm?: FarmRacks;
@@ -370,6 +372,7 @@ export class Diorama {
     const glass = new THREE.Mesh(new THREE.BoxGeometry(W, 2.1, D), mat(0xcdeeff, { transparent: true, opacity: 0.14, depthWrite: false }));
     glass.position.y = WB + 1.05;
     tg.add(glass);
+    this.tankHit = glass;
     for (const i of [-1, 1]) for (const j of [-1, 1]) b.cyl(0.05, 3.0, 0xa9b3bb, (i * W) / 2, 1.5, (j * D) / 2, {}, 6);
     for (const j of [-1, 1]) b.box(W, 0.08, 0.08, 0xa9b3bb, 0, 3.0, (j * D) / 2);
     for (const i of [-1, 1]) b.box(0.08, 0.08, D, 0xa9b3bb, (i * W) / 2, 3.0, 0);
@@ -604,6 +607,16 @@ export class Diorama {
     this.sun.color.copy(SUN_NIGHT).lerp(SUN_DAY, day);
     this.hemi.intensity = (1.6 + 0.7 * day) * room;
     this.hemi.color.copy(HEMI_NIGHT).lerp(HEMI_DAY, day);
+  }
+
+  /** 光線が栽培槽（ガラス槽の箱）に当たるか。経営モード（槽を隠している）では当たらない */
+  hitsTank(ray: THREE.Raycaster): boolean {
+    return this.tank.visible && ray.intersectObject(this.tankHit, false).length > 0;
+  }
+
+  /** 経営モード：光線が当たるトレイ（n は棚の台数）。栽培モード（棚を隠している）では当たらない */
+  hitsTray(ray: THREE.Raycaster, n: number): { rack: number; slot: number } | null {
+    return this.farm && !this.tank.visible ? hitTray(ray, n) : null;
   }
 
   private showTank(v: boolean) {

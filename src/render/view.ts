@@ -16,6 +16,8 @@ export class View {
   readonly renderer: THREE.WebGLRenderer;
   readonly rig = new CameraRig();
   private diorama: Diorama;
+  private ray = new THREE.Raycaster();
+  private ndc = new THREE.Vector2();
 
   constructor(canvas: HTMLCanvasElement, seed = 1) {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }));
@@ -41,6 +43,23 @@ export class View {
   resize(w: number, h: number, safes: Rect[]): void {
     this.renderer.setSize(w, h, false);
     this.rig.setViewport(w, h, safes);
+  }
+
+  /** 画面の点（client の px）が栽培槽に当たるか（3D の栽培槽を押して詳細を開く） */
+  hitsTank(x: number, y: number): boolean {
+    return this.diorama.hitsTank(this.rayAt(x, y));
+  }
+
+  /** 経営モード：画面の点（client の px）が当たるトレイ（3D のトレイを押して選ぶ）。n は棚の台数 */
+  hitsTray(x: number, y: number, n: number): { rack: number; slot: number } | null {
+    return this.diorama.hitsTray(this.rayAt(x, y), n);
+  }
+
+  private rayAt(x: number, y: number): THREE.Raycaster {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(this.ndc, this.rig.camera);
+    return this.ray;
   }
 
   /** 状態を反映して1フレーム描く。t は秒、blind はセンサの表示を伏せる理由、clock は部屋の時計（経過時間 h、小数可） */

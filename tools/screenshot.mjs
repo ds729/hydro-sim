@@ -46,7 +46,7 @@ for (const [w, h, dpr, mobile] of sizes) {
     const s = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(OUT, `${w}x${h}_${c}.png`), Buffer.from(s.result.data, 'base64'));
   }
-  logs.push(`${w}x${h}: ` + JSON.stringify(await ev(`(()=>{const r=id=>{const b=document.getElementById(id).getBoundingClientRect();return [b.left|0,b.top|0,b.right|0,b.bottom|0]};return {hud:r('hud'),side:r('side'),bar:r('bar'),sw:document.documentElement.scrollWidth}})()`)));
+  logs.push(`${w}x${h}: ` + JSON.stringify(await ev(`(()=>{const r=id=>{const b=document.getElementById(id).getBoundingClientRect();return [b.left|0,b.top|0,b.right|0,b.bottom|0]};return {hud:r('hud'),tr:r('tr'),tablet:r('tbp'),bar:r('bar'),sw:document.documentElement.scrollWidth}})()`)));
 }
 console.log(logs.join('\n'));
 ws.close(); chrome.kill();
