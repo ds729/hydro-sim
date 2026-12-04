@@ -1,6 +1,7 @@
-// 結果画面（収穫・枯死・時間切れ）
+// 結果（収穫・枯死・時間切れ）：v1.2 区切り5 から窓ではなく下の吹き出しに出す
 
 import { CROPS, type Result } from '../sim';
+import type { Msg } from './bubble';
 import { SYMPTOMS } from './symptoms';
 
 /** 品質を下げた原因（品質の低下分が 1% 以上のものを大きい順に3つまで） */
@@ -20,34 +21,30 @@ const TITLE: Record<Result['outcome'], (r: Result) => [string, string]> = {
 };
 
 /**
- * 結果を出す。onRestart には次に育てる作物を渡す（「もう一度」は同じ作物、下の段で別の作物）。
- * 課題中は task を渡し、下の段を課題の判定（verdictHtml。ボタンは data-ta）に替える。note は自己ベストの更新など
+ * 結果の吹き出し（名札は栽培日誌。1ページ目に等級と品質を下げた原因、2ページ目に収量・お金と次の選択肢）。
+ * onRestart には次に育てる作物を渡す（「もう一度」は同じ作物、下の段で別の作物）。
+ * 課題中は task を渡し、選択肢を課題の判定（verdictHtml。ボタンは data-ta）に替える。note は自己ベストの更新など
  */
-export function showResult(r: Result, crop: string, onRestart: (crop: string) => void, task?: { html: string; onAction: (a: string) => void }, note = ''): void {
-  const box = document.getElementById('res')!, [title, sub] = TITLE[r.outcome](r);
-  const c = r.costs, yen = (v: number) => `¥${Math.round(v).toLocaleString()}`;
-  document.getElementById('rb')!.innerHTML = `<h2>${title}</h2><div>${sub}</div>${note}${lossHtml(r)}<table>`
+export function resultMsg(r: Result, crop: string, onRestart: (crop: string) => void, task?: { html: string; onAction: (a: string) => void }, note = ''): Msg {
+  const [title, sub] = TITLE[r.outcome](r), c = r.costs, yen = (v: number) => `¥${Math.round(v).toLocaleString()}`;
+  const money = '<table>'
     + `<tr><td>収量（1トレイ）</td><td>${r.yieldG.toFixed(0)} g</td></tr><tr><td>売上（直売）</td><td>${yen(r.sales)}</td></tr>`
     + `<tr><td>種・培地</td><td>−${yen(c.seed + c.medium)}</td></tr><tr><td>電気代</td><td>−${yen(c.power)}</td></tr>`
     + `<tr><td>包装</td><td>−${yen(c.pack)}</td></tr><tr><td>養液・調整剤</td><td>−${yen(c.supplies)}</td></tr>`
     + `<tr><td><b>利益</b></td><td><b>${r.profit < 0 ? '−' : ''}${yen(Math.abs(r.profit))}</b></td></tr>`
-    + '</table><small class="rn">家賃・人件費は含めない。経営モードと同じ単価・費用（推定）</small>'
-    + (task ? task.html : `<button data-crop="${crop}" style="width:100%">もう一度育てる</button>`
-      + `<h3>別の作物で</h3><div class="g">${Object.entries(CROPS).filter(([id]) => id !== crop)
-        .map(([id, c]) => `<button data-crop="${id}">${shortName(c.name)}</button>`).join('')}</div>`);
-  box.style.display = 'flex';
-  for (const b of box.querySelectorAll<HTMLButtonElement>('button[data-ta]')) {
-    b.onclick = () => {
-      box.style.display = 'none';
-      task!.onAction(b.dataset.ta!);
-    };
-  }
-  for (const b of box.querySelectorAll<HTMLButtonElement>('button[data-crop]')) {
-    b.onclick = () => {
-      box.style.display = 'none';
-      onRestart(b.dataset.crop!);
-    };
-  }
+    + '</table><small class="rn">家賃・人件費は含めない。経営モードと同じ単価・費用（推定）</small>';
+  const next = task ? task.html : `<div class="g"><button data-crop="${crop}" class="on">もう一度育てる</button></div>`
+    + `<small>別の作物で</small><div class="g">${Object.entries(CROPS).filter(([id]) => id !== crop)
+      .map(([id, c]) => `<button data-crop="${id}">${shortName(c.name)}</button>`).join('')}</div>`;
+  return {
+    key: `result:${r.outcome}:${crop}:${r.quality}:${r.profit}`, speaker: '📖 栽培日誌', tone: 'result', prio: 40, closable: false,
+    pages: [`<h2>${title}</h2><div>${sub}</div>${note}${lossHtml(r)}`, `<div class="rs">${money}${next}</div>`],
+    on: b => {
+      if (b.dataset.crop) onRestart(b.dataset.crop);
+      else if (b.dataset.ta && task) task.onAction(b.dataset.ta);
+      else return true;
+    },
+  };
 }
 
 /** ボタン用の短い名前（括弧の補足を外す） */

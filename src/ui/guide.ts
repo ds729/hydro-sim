@@ -2,6 +2,7 @@
 // どの操作を案内するかは sim の値と作物の適正帯から決める（guideIssue。純粋な関数なので Vitest で検査する）
 
 import { cropSpec, valuesOf, type Factor, type SimState } from '../sim';
+import type { Msg } from './bubble';
 
 /** 案内する困りごと（要因と向き）と、押すボタン（道具バーのキー。null は「待つ」） */
 export interface Issue { factor: Factor; side: 'low' | 'high'; key: string | null }
@@ -49,11 +50,11 @@ export interface GuideHooks {
   setSpeed(v: number): void;
   /** 案内を終える（案内なしで遊ぶ・収穫した） */
   onEnd(): void;
+  /** 下の吹き出しに出す・消す（名札は作業手順書） */
+  say(m: Msg | null): void;
 }
 
-const $ = (id: string) => document.getElementById(id)!;
-
-/** 吹き出し（#gd）と光らせる部品を受け持つ。update は HUD の更新と同じ間隔で呼ぶ */
+/** 案内の吹き出しと光らせる部品を受け持つ。update は HUD の更新と同じ間隔で呼ぶ */
 export class Guide {
   private stage: 'intro' | 'run' | 'end' = 'intro';
   private active: Issue | null = null;
@@ -65,12 +66,13 @@ export class Guide {
   private ripeShown = false;
   private html = '';
 
-  constructor(private hooks: GuideHooks) {
-    $('gd').addEventListener('click', e => {
-      const a = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-ga]')?.dataset.ga;
-      if (a === 'start') { this.stage = 'run'; hooks.setSpeed(4); }
-      else if (a === 'skip') this.end();
-    });
+  constructor(private hooks: GuideHooks) {}
+
+  /** 吹き出しの中のボタン（はじめる・案内なしで） */
+  private onButton(b: HTMLButtonElement): boolean {
+    if (b.dataset.ga === 'start') { this.stage = 'run'; this.hooks.setSpeed(4); }
+    else if (b.dataset.ga === 'skip') this.end();
+    return true;
   }
 
   get running(): boolean { return this.stage !== 'end'; }
@@ -138,9 +140,9 @@ export class Guide {
     const key = html + targets.join();
     if (key === this.html) return;
     this.html = key;
-    const gd = $('gd');
-    gd.innerHTML = html;
-    gd.style.display = html ? 'block' : 'none';
+    // 吹き出しの key は見出しごと（困りごとが替わったら文字送りし直す。「直したら時間が進みます」の出し入れでは送り直さない）
+    const head = /<b>(.*?)<\/b>/.exec(html)?.[1] ?? '';
+    this.hooks.say(html ? { key: 'guide:' + head, speaker: '📋 作業手順書', tone: 'guide', prio: 20, closable: false, pages: [html], on: b => this.onButton(b) } : null);
     for (const el of document.querySelectorAll('.hl')) el.classList.remove('hl');
     for (const t of targets) document.querySelector(t)?.classList.add('hl');
   }

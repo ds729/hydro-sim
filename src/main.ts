@@ -9,20 +9,23 @@ import { PRESETS, type PresetName } from './render/camera';
 import { modelStatus } from './render/models';
 import { View, type Quality } from './render/view';
 import { Hud } from './ui/hud';
-import { shortName, showResult } from './ui/result';
+import { resultMsg, shortName } from './ui/result';
 import { mountQuality } from './ui/quality';
 import { mountTools } from './ui/tools';
 import { QuizPanel } from './ui/quiz';
 import { FarmPanel } from './ui/farm';
 import { markSeen, markSeenFromLog, openZukan, type Tab } from './ui/zukan';
 import { recordFarm, recordGrow, recordQuiz } from './ui/records';
-import { alarmed, alarmHtml } from './ui/alarm';
+import { alarmed, alarmHtml, alarmMsg, alarms, type Alarm } from './ui/alarm';
 import { Sound, soundsOf } from './ui/sound';
-import { goalHtml, noRecords, openTasks, recordTask, showVerdict, verdictHtml } from './ui/tasks';
+import { goalHtml, noRecords, openTasks, recordTask, verdictHtml, verdictMsg } from './ui/tasks';
 import { Guide } from './ui/guide';
 import { RulePanel, activeRules, loadRuleSet } from './ui/rules';
 import { onMeter } from './ui/meters';
 import { closeTablet, home, markApp, registerApps, setStatus, showApp, tabletOpen, toggleTablet } from './ui/tablet';
+import { Bubble } from './ui/bubble';
+import { Notices } from './ui/notice';
+import { Feed } from './ui/feed';
 
 const $ = (id: string) => document.getElementById(id)!;
 const app = $('app');
@@ -46,6 +49,9 @@ let dirty = true;
 let resultShown = false;
 
 const view = new View($('cv') as HTMLCanvasElement);
+/** 下の吹き出し（案内・観察メモ・警報・結果・課題の判定）と、流れて消える通知（操作・朝の記録など） */
+const bubble = new Bubble({ speed: () => speed, setSpeed: v => setSpeed(v), onChange: () => layout() });
+const notices = new Notices($('nt'));
 const hud = new Hud(cropSpec(s), e => {
   markSeen('symptoms', `${e.factor}.${e.side}`);
   // 観察メモが増えたら、タブレットの日誌に点を付ける
@@ -76,6 +82,8 @@ function setMode(m: Mode, seed = Date.now()) {
   if (task && m !== scenarioById(task.id).mode) endTask();
   if (m === 'quiz') quiz.start(seed); else quiz.stop();
   if (m !== 'farm') farm.closeBook();
+  // 吹き出し・通知は前のモードの物なので消す（案内は課題が受け持つ）
+  if (m !== mode) { bubble.clear(['guide']); notices.clear(); }
   mode = m;
   app.classList.toggle('qm', m === 'quiz');
   app.classList.toggle('fm', m === 'farm');
@@ -106,6 +114,8 @@ function setSim(next: SimState) {
   markCrop();
   // 終わった状態に戻したときは結果を出し直さない
   resultShown = !!s.result;
+  bubble.clear(['guide']);
+  notices.clear();
   dirty = true;
 }
 
@@ -171,6 +181,7 @@ const SCENARIOS_FIRST = 'first';
 const guide = new Guide({
   speed: () => speed,
   setSpeed: v => setSpeed(v),
+  say: m => bubble.set('guide', m),
   onEnd: () => { try { localStorage.setItem(GUIDED_KEY, '1'); } catch { /* 保存できなくても今回は効く */ } },
 });
 
@@ -189,7 +200,7 @@ function startTask(id: string) {
   // 自動制御の課題は遊ぶ人の保存したルールで始める（ほかの課題には入らない）
   const sc = scenarioById(id), run = startScenario(id, newSeed(), activeRules(rules.set));
   task = { id, finished: false, stash: { s, farm: null } };
-  $('res').style.display = 'none';
+  bubble.clear();
   if (run.mode === 'grow') { setSim(run.sim); setMode('grow'); }
   else if (run.mode === 'quiz') { setMode('quiz'); quiz.load(run.quiz); }
   else { task.stash.farm = farm.state; farm.reset(run.farm); setMode('farm'); }
@@ -249,7 +260,7 @@ function updateTask() {
       task.finished = true;
       recordTask(task.id, v);
       if (run.mode === 'farm') { setSpeed(0); farm.closeBook(); }
-      if (run.mode !== 'grow') showVerdict(sc, v, taskAction);
+      if (run.mode !== 'grow') bubble.push(verdictMsg(sc, v, taskAction));
     }
     if (sc.guide && mode === 'grow') guide.update(s);
   }
@@ -278,31 +289,52 @@ function hear(log: readonly { kind: string }[], fs: { outage: number; pumpDown: 
   for (const n of names) if (n !== 'alarm' || fs.outage > 0 || fs.pumpDown.length) sound.play(n);
 }
 
-// 警報（HUD の上）：停電・ポンプの停止と、ポンプを直すボタン。中身が変わったときだけ書き換える（押している最中のボタンを作り直さない）
+// 警報：起きたら制御盤の吹き出し（時間を止め、閉じたら ×1）、続いている間は HUD の上に1行の札（止まったポンプの「🔧 直す」）。
+// 札は中身が変わったときだけ書き換える（押している最中のボタンを作り直さない）
 const al = $('al');
+/** 吹き出しで知らせた警報（モード＋警報の key）。終わったら外し、また起きたら知らせ直す */
+const alarmSeen = new Set<string>();
 function updateAlarm() {
-  let html = '';
-  if (mode === 'grow') html = alarmHtml(s.facility, [[s.setup.bed, '栽培槽']]);
+  let list: Alarm[] = [];
+  const labor = mode === 'farm';
+  if (mode === 'grow') list = alarms(s.facility, [[s.setup.bed, '栽培槽']]);
   else if (mode === 'farm') {
     const f = farm.state;
-    html = alarmHtml(f.facility, f.racks.map((r, i) => [r.id, f.racks.length > 1 ? `棚${i + 1}` : '棚']), { ups: f.equipment.ups > 0, labor: true });
+    list = alarms(f.facility, f.racks.map((r, i) => [r.id, f.racks.length > 1 ? `棚${i + 1}` : '棚']), { ups: f.equipment.ups > 0 });
   }
+  const html = alarmHtml(list, { labor });
   if (al.dataset.h !== html) { al.dataset.h = html; al.innerHTML = html; alarmAt = performance.now(); }
   // 警報が続いている間は 8秒ごとに小さく鳴らす
   if (html && performance.now() - alarmAt > 8000) { alarmAt = performance.now(); sound.play('alarmRepeat'); }
+  const keys = list.map(a => `${mode}:${a.key}`);
+  for (const k of [...alarmSeen]) if (k.startsWith(mode + ':') && !keys.includes(k)) alarmSeen.delete(k);
+  const fresh = keys.some(k => !alarmSeen.has(k));
+  for (const k of keys) alarmSeen.add(k);
+  if (!list.length) bubble.set('alarm', null);
+  else if (fresh || bubble.has('alarm')) bubble.set('alarm', alarmMsg(list, { labor, onFix: fixPump }));
 }
 let alarmAt = 0;
-al.addEventListener('click', e => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-fix]');
-  if (!b) return;
-  const cmd = { type: 'fixPump', target: b.dataset.fix! } as const;
+function fixPump(id: string) {
+  const cmd = { type: 'fixPump', target: id } as const;
   if (mode === 'farm') farm.send(cmd); else if (mode === 'grow') applyCommand(s, cmd);
   dirty = true;
+}
+al.addEventListener('click', e => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-fix]');
+  if (b) fixPump(b.dataset.fix!);
 });
 /** 警報が出たら（停電・ポンプの停止が起きて、まだ続いていたら）時間を ×1 に落とす。速いままだと 1日が数秒で過ぎ、気づく前に根が傷む */
 function slowOnAlarm(log: readonly { kind: string }[], from: number, fs: { outage: number; pumpDown: string[] }) {
   if (speed > 1 && alarmed(log, from) && (fs.outage > 0 || fs.pumpDown.length)) setSpeed(1);
 }
+
+// 記録の新しい分を吹き出し（観察メモ・申し出）と通知（操作・朝の記録など）に振り分ける。栽培と経営で別に数える（初めての観察メモで時間を止めるため）
+const sinks = {
+  bubble: (m: Parameters<typeof bubble.push>[0]) => bubble.push(m),
+  notice: (icon: string, text: string, o?: { cls?: string; merge?: string }) => notices.push(icon, text, o),
+};
+const growFeed = new Feed({ ...sinks, quiet: () => !!task && guide.running });
+const farmFeed = new Feed(sinks);
 
 // 画面サイズ・パネル位置から、3D がパネルに隠れない領域を決めてカメラを合わせ直す
 function layout() {
@@ -315,9 +347,14 @@ function layout() {
   if (LAND.matches) Object.assign(dt, { left: hb.right + 8 + 'px', right: '', top: '8px', bottom: '', width: '260px', maxHeight: h - 16 + 'px' });
   else if (MOBILE.matches) Object.assign(dt, { left: '8px', right: '8px', top: '', bottom: h - bb.top + 8 + 'px', width: '', maxHeight: bb.top - hb.bottom - 16 + 'px' });
   else Object.assign(dt, { left: hb.left + 'px', right: '', top: hb.bottom + 8 + 'px', bottom: '', width: hb.width + 'px', maxHeight: bb.top - hb.bottom - 16 + 'px' });
-  // 案内の吹き出し：道具バーの上（横向きスマホは道具バーの左）
-  if (LAND.matches) Object.assign(gd, { left: '', right: w - bb.left + 8 + 'px', top: '8px', bottom: '', transform: '' });
-  else Object.assign(gd, { left: '50%', right: '', top: '', bottom: h - bb.top + 8 + 'px', transform: 'translateX(-50%)' });
+  // 下の吹き出し：道具バーの上（横向きスマホは HUD と道具バーの間の下）。上の端は名札のぶん空ける
+  // （真ん中に寄せるのは left・right と margin auto で。transform を使うと出るときのばねの transform と重なってずれる）
+  if (LAND.matches) Object.assign(gd, { left: hb.right + 8 + 'px', right: w - bb.left + 8 + 'px', bottom: '8px', maxHeight: h - 34 + 'px' });
+  else Object.assign(gd, { left: '12px', right: '12px', bottom: h - bb.top + 10 + 'px', maxHeight: bb.top - (MOBILE.matches ? 60 : 90) + 'px' });
+  // 通知：右上のボタン（🎥・📱）の下。スマホ縦は HUD がその下まで横いっぱいなので HUD の下
+  const nt = $('nt').style;
+  if (MOBILE.matches && !LAND.matches) Object.assign(nt, { top: Math.max(hb.bottom, tb.bottom) + 8 + 'px', right: '8px' });
+  else Object.assign(nt, { top: tb.bottom + 8 + 'px', right: (LAND.matches ? w - bb.left + 8 : 10) + 'px' });
   // タブレットは 3D の上に重ねる窓なので、3D の領域には入れない
   if (LAND.matches) view.resize(w, h, [[hb.right + 8, 8, bb.left - 8, h - 8]]);
   else if (MOBILE.matches) {
@@ -442,7 +479,8 @@ function loop(now: number) {
     while (acc >= 1 && speed) { acc--; farmTick(f); farm.update(); dirty = true; }
     slowOnAlarm(f.log, n, f.facility);
   }
-  if (mode === 'grow') hear(s.log, s.facility); else if (mode === 'farm') hear(farm.state.log, farm.state.facility);
+  if (mode === 'grow') { hear(s.log, s.facility); growFeed.grow(s); }
+  else if (mode === 'farm') { hear(farm.state.log, farm.state.facility); farmFeed.farm(farm.state, c => { farm.send(c); farm.update(); }); }
   sinceHud += dt;
   if (mode === 'grow') {
     if (dirty || sinceHud > 0.1) { hud.update(s); updateAlarm(); updateTask(); rules.refresh(); tabletStatus(); dirty = false; sinceHud = 0; }
@@ -450,7 +488,7 @@ function loop(now: number) {
       resultShown = true;
       const t = task && taskVerdict ? { html: verdictHtml(scenarioById(task.id), taskVerdict), onAction: taskAction } : undefined;
       // 自由に遊んだ収穫は自己ベストに（課題は課題の記録）
-      showResult(s.result, s.crop.id, restart, t, t ? '' : recordGrow(s.crop.id, s.result, { manual: manualCount(s), auto: autoCount(s) }));
+      bubble.push(resultMsg(s.result, s.crop.id, restart, t, t ? '' : recordGrow(s.crop.id, s.result, { manual: manualCount(s), auto: autoCount(s) })));
       if (s.result.outcome === 'harvest') sound.play('harvest');
     }
   } else if (dirty || sinceHud > 0.1) { if (mode === 'farm') farm.update(); updateAlarm(); updateTask(); tabletStatus(); dirty = false; sinceHud = 0; }
@@ -480,6 +518,9 @@ Object.assign(window, {
     restart,
     setSpeed,
     camera(name: PresetName, instant = true) { goCam(name, instant); },
+    /** 下の吹き出し（bubble.current で今出している物）と通知 */
+    bubble,
+    notices,
     /** 栽培槽の詳細カードを開く・閉じる（引数なしで切り替え） */
     detail(open?: boolean) { toggleDetail(open); },
     /** タブレットを開く・閉じる（toggleMenu は昔の名前。撮影の手順の互換） */

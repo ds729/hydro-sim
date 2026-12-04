@@ -2,6 +2,7 @@
 // 達成の記録と自己ベストはこのブラウザに保存する
 
 import { CROPS, SCENARIOS, scenarioById, type GoalCheck, type Scenario, type Verdict } from '../sim';
+import type { Msg } from './bubble';
 import { qualityText, yen } from './records';
 import { shortName } from './result';
 import { readStore, writeStore } from './store';
@@ -113,17 +114,12 @@ export function verdictHtml(sc: Scenario, v: Verdict): string {
     + '<button data-ta="quit" style="width:100%;margin-top:4px">課題を終える（元の続きに戻る）</button></div>';
 }
 
-/** 課題の終わりの窓（症状診断・経営。栽培は結果画面に入れる） */
-export function showVerdict(sc: Scenario, v: Verdict, onAction: (a: string) => void): void {
-  const box = $('res');
-  $('rb').innerHTML = `${verdictHtml(sc, v)}<button data-ta="close" style="width:100%">閉じる（結果を見る）</button>`;
-  box.style.display = 'flex';
-  bindActions($('rb'), a => { box.style.display = 'none'; if (a !== 'close') onAction(a); });
-}
-
-/** data-ta のボタンに動作をつなぐ */
-export function bindActions(root: HTMLElement, onAction: (a: string) => void): void {
-  for (const b of root.querySelectorAll<HTMLButtonElement>('button[data-ta]')) b.onclick = () => onAction(b.dataset.ta!);
+/** 課題の終わりの吹き出し（症状診断・経営。栽培は結果の吹き出しに入れる）。「わかった」で閉じて結果を見られる */
+export function verdictMsg(sc: Scenario, v: Verdict, onAction: (a: string) => void): Msg {
+  return {
+    key: `verdict:${sc.id}:${v.status}:${v.score}`, speaker: '🎯 課題', tone: 'result', prio: 40, pages: [verdictHtml(sc, v)],
+    on: b => { if (b.dataset.ta) onAction(b.dataset.ta); else return true; },
+  };
 }
 
 /** 課題の一覧を開く。onStart に課題の id を渡す */

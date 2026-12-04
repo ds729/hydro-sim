@@ -11,7 +11,7 @@ const DOSE: Record<DoseSupply, (amount: number) => string> = {
   phUp: () => 'pHアップ剤を投入',
 };
 
-function commandText(c: Command): string {
+export function commandText(c: Command): string {
   if (c.type === 'dose') return DOSE[c.supply](c.amount);
   if (c.type === 'fixPump') return 'ポンプを直した（吸い込み口の詰まりを掃除して動かし直した）';
   const s = HYDROPONIC.compartments.find(d => d.id === c.target)!.initial;
@@ -28,7 +28,7 @@ type Advice = Extract<SimEvent, { kind: 'advice' }>;
 type Hypoxia = Extract<SimEvent, { kind: 'hypoxia' }>;
 
 /** 観察メモ（根の酸欠）：溶存酸素 → 原因 → 結果 → 対処 */
-function hypoxiaHtml(e: Hypoxia): string {
+export function hypoxiaHtml(e: Hypoxia): string {
   const sy = SYMPTOMS['o2.low'];
   const cause = e.pump ? 'ポンプは回っているが、止まっていた間に減った酸素がまだ戻っていない。' : sy.natural;
   return `<b>${sy.icon} ${sy.label}（${sy.name}）</b> 溶存酸素 ${Math.round(e.o2 * 100)}%<small class="jb">飽和に対して</small>`
@@ -39,7 +39,7 @@ function hypoxiaHtml(e: Hypoxia): string {
 }
 
 /** 観察メモ（なぜ？ログ）：症状・値と適正帯 → 原因 → 結果 → 対処。「なぜ？」を開くと仕組みを出す */
-function adviceHtml(e: Advice, spec: CropSpec): string {
+export function adviceHtml(e: Advice, spec: CropSpec): string {
   const sy = symptomOf(e), [label, unit] = VALUE[e.factor], b = spec.bands[e.factor];
   const cause = e.driver
     ? `${timeText(e.driverHour!)}に入れた${SUPPLIES[e.driver].name}が効きすぎた。`
