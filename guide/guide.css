@@ -1,0 +1,51 @@
+/* 遊び方と概要のページ。色はゲーム（src/ui/style.css の先頭の変数）と同じ。
+   文字は端末の丸ゴシック・ゴシック（ゲームの丸ゴシックは画面の文字だけに切り出してあり、このページの字が足りないため） */
+:root{--b1:#f5f1ea;--b2:#ebe4d8;--pn:#fffaf0;--bd:#c9b89a;--fg:#2e3b2f;--mu:#6d7a68;--ln:#e3d7c2;--ac:#3f9b6b;--on:#fff;--sh:rgba(110,90,60,.13);color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--b1:#2b2723;--b2:#221f1b;--pn:#3d3630;--bd:#6b5d4c;--fg:#f1ead9;--mu:#b3a893;--ln:#55493d;--ac:#7fd3a0;--on:#1f2a22;--sh:rgba(0,0,0,.35)}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:56px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--b1);color:var(--fg);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Yu Gothic",Meiryo,system-ui,sans-serif;font-size:16px;line-height:1.8;-webkit-text-size-adjust:100%}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+a{color:var(--ac)}
+img{max-width:100%;height:auto;display:block}
+.top{padding:32px 0 12px}
+.ver{display:inline-block;margin:0 0 6px;padding:0 10px;border-radius:999px;border:2px solid var(--bd);background:var(--pn);font-size:13px}
+h1{margin:0;font-size:32px;line-height:1.3}h1 small{display:block;font-size:17px;color:var(--mu);font-weight:600}
+.lead{font-size:17px}
+.cta{margin:18px 0}
+.btn{display:inline-block;padding:10px 22px;border-radius:16px;background:var(--ac);color:var(--on);font-weight:700;text-decoration:none;border:2.5px solid color-mix(in srgb,var(--ac) 70%,#000);box-shadow:0 3px 0 color-mix(in srgb,var(--ac) 70%,#000)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--ac) 70%,#000)}
+figure{margin:16px 0}figure img{border-radius:18px;border:2.5px solid var(--bd);box-shadow:0 3px 0 var(--sh)}
+figcaption{font-size:13px;color:var(--mu);margin-top:6px}
+.shot.small img{max-width:300px}
+.toc{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--b1) 92%,transparent);border-bottom:2px solid var(--ln);backdrop-filter:blur(6px)}
+.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:none}
+.toc a{flex:none;padding:3px 12px;border-radius:999px;border:2px solid var(--bd);background:var(--pn);color:var(--fg);text-decoration:none;font-size:14px}
+section{padding:28px 0 8px;border-bottom:1px dashed var(--ln)}
+h2{font-size:24px;margin:0 0 12px}h3{font-size:18px;margin:22px 0 8px}
+.note{font-size:13px;color:var(--mu)}
+.cards{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.cards li,.steps li{background:var(--pn);border:2.5px solid var(--bd);border-radius:18px;padding:12px 14px;box-shadow:0 3px 0 var(--sh);font-size:14px;line-height:1.7}
+.cards b,.steps b{display:block;font-size:16px;margin-bottom:2px}
+.steps{padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
+.steps li{counter-increment:s;position:relative;padding-left:52px}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--ac);color:var(--on);display:grid;place-items:center;font-weight:700}
+.parts,.faq{margin:0}.parts dt,.faq dt{font-weight:700;margin-top:10px}.parts dd,.faq dd{margin:0 0 0 1em;font-size:15px}
+.tw{overflow-x:auto;border:2.5px solid var(--bd);border-radius:14px;background:var(--pn)}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6}
+th,td{padding:6px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--ln)}
+tr:last-child td{border-bottom:0}
+th{background:var(--b2);white-space:nowrap}
+td small{display:block;color:var(--mu)}
+#crops td:nth-child(-n+5),#tools td:nth-child(-n+2),#tools td:last-child,#equipment td:nth-child(-n+2),#contracts td{white-space:nowrap}
+kbd{display:inline-block;min-width:1.6em;padding:0 5px;border:2px solid var(--bd);border-bottom-width:3px;border-radius:6px;background:var(--pn);font:inherit;font-size:13px;text-align:center}
+.tasks{padding-left:1.4em}.tasks li{margin:8px 0;font-size:15px}.tasks b{margin-right:6px}.tasks small{color:var(--mu);margin-right:6px}
+.tasks small::before{content:'（'}.tasks small::after{content:'）'}
+.hist{padding-left:1.2em}.hist b{margin-right:8px}
+footer{padding:24px 0 40px;font-size:13px;color:var(--mu)}
+@media(max-width:600px){h1{font-size:26px}.lead{font-size:16px}h2{font-size:21px}body{font-size:15px}}
+/* 長い文の列は細くしすぎない（狭い画面では表を横に送る） */
+#crops td:last-child,#tools td:nth-child(3),#equipment td:last-child,#symptomTable td:not(:first-child){min-width:13em}
+#symptomTable td:first-child{white-space:nowrap}
+.tw{-webkit-overflow-scrolling:touch}
