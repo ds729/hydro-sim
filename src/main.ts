@@ -26,6 +26,7 @@ import { closeTablet, home, markApp, registerApps, setStatus, showApp, tabletOpe
 import { Bubble } from './ui/bubble';
 import { Notices } from './ui/notice';
 import { Feed } from './ui/feed';
+import { clearSave, load as loadSave, save as saveGame } from './ui/save';
 
 const $ = (id: string) => document.getElementById(id)!;
 const app = $('app');
@@ -41,7 +42,12 @@ try { growEvents = localStorage.getItem(EVENTS_KEY) === '1'; } catch { /* 保存
 /** イベントの乱数のシード（画面では毎回変える。同じ日に同じことが起きないように） */
 const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
 
-let s: SimState = createSim({ events: growEvents, seed: newSeed(), rules: activeRules(loadRuleSet()) });
+/** 保存先（このブラウザの localStorage。使えない環境では保存しない） */
+const store = (() => { try { return localStorage; } catch { return null; } })();
+/** 前回の続き（v1.3）。遊んでいる途中で閉じても、次に開いたときにここから */
+const saved = store ? loadSave(store) : null;
+
+let s: SimState = saved?.s ?? createSim({ crop: saved?.crop, events: growEvents, seed: newSeed(), rules: activeRules(loadRuleSet()) });
 /** 1秒あたりに進める時間（h） */
 let speed = 4;
 /** HUD を描き直す必要があるか */
@@ -65,7 +71,7 @@ let mode: Mode = 'grow';
 /** 症状診断モード。診断中は栽培を止め、栽培の状態はそのまま残す */
 const quiz = new QuizPanel(() => setMode('grow'));
 /** 経営モード。栽培モードとは別の状態（FarmState）で、モードを切り替えても続きから。月を締めたら時間を止める */
-const farm = new FarmPanel(createFarm({ events: true, seed: newSeed() }), l => {
+const farm = new FarmPanel(saved?.farm ?? createFarm({ events: true, seed: newSeed() }), l => {
   setSpeed(0);
   // 自己ベスト（課題の経営は課題の記録に残すので数えない）
   if (!task) recordFarm(l.month, totals(l).profit, farm.state.reputation);
@@ -184,6 +190,13 @@ const guide = new Guide({
   say: m => bubble.set('guide', m),
   onEnd: () => { try { localStorage.setItem(GUIDED_KEY, '1'); } catch { /* 保存できなくても今回は効く */ } },
 });
+
+// 前回の課題の途中から（課題の前の栽培・経営も戻す。終わった回なら同じ作物で始めから）
+if (saved?.task) {
+  const st = saved.task.stash;
+  task = { id: saved.task.id, finished: false, stash: { s: st.s ?? createSim({ crop: st.crop, events: growEvents, seed: newSeed(), rules: activeRules(loadRuleSet()) }), farm: st.farm } };
+  if (scenarioById(task.id).guide) guide.start();
+}
 
 /** 今の課題を判定するための状態（モードごとに今遊んでいる sim の状態） */
 function taskRun(): ScenarioRun | null {
@@ -449,7 +462,21 @@ mountQuality($('qa'), q => view.setQuality(q));
 // 初めて開いたとき（課題の記録がなく、案内を見ていない）は案内つきの課題から始める
 let guided = false;
 try { guided = localStorage.getItem(GUIDED_KEY) === '1'; } catch { /* 保存できない環境では毎回案内する */ }
-if (!guided && noRecords()) startTask(SCENARIOS_FIRST);
+if (saved) {
+  setMode(saved.mode);
+  setSpeed(saved.speed);
+  notices.push('💾', '前回の続きから');
+} else if (!guided && noRecords()) startTask(SCENARIOS_FIRST);
+
+/** 続きを保存する。裏に回ったとき・閉じるとき（スマホは裏で OS に閉じられることがある）と、遊んでいる間は 5 秒ごと */
+function saveNow() {
+  if (store && !saveOff) saveGame(store, { mode, speed, s, farm: farm.state, task });
+}
+/** 保存を消したら、開き直すまで保存しない（閉じるときの保存で戻らないように） */
+let saveOff = false;
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+addEventListener('pagehide', saveNow);
+let savedAt = performance.now();
 
 hud.update(s);
 layout();
@@ -496,6 +523,7 @@ function loop(now: number) {
   if (mode === 'farm') view.frameFarm(farm.state, farm.rack, farm.slot, farm.sim ?? s, now / 1000, farm.blind, farm.state.hour + (speed ? acc : 0));
   else if (quiz.sim) view.frame(quiz.sim, now / 1000, quiz.blind, 12);
   else view.frame(s, now / 1000, false, s.hour + (speed && !s.result ? acc : 0));
+  if (now - savedAt > 5000) { savedAt = now; saveNow(); }
   frames++;
   if (now - fpsAt >= 1000) {
     fps = (frames * 1000) / (now - fpsAt);
@@ -517,6 +545,9 @@ Object.assign(window, {
     /** 始め直す（作物 id を渡すとその作物で。確認なし） */
     restart,
     setSpeed,
+    /** 続きをすぐ保存する／保存を消す（開き直すまで保存しない。次に開くと始めから） */
+    save: saveNow,
+    clearSave() { saveOff = true; if (store) clearSave(store); },
     camera(name: PresetName, instant = true) { goCam(name, instant); },
     /** 下の吹き出し（bubble.current で今出している物）と通知 */
     bubble,

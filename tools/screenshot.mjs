@@ -31,6 +31,8 @@ const ev = async expr => (await send('Runtime.evaluate', { expression: expr, ret
 await send('Runtime.enable'); await send('Page.enable');
 // 初回の案内（課題「はじめての収穫」）を出さない。案内を撮るときは環境変数 GUIDE=1
 if (!process.env.GUIDE) await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.setItem('hydro-sim.guided','1')}catch(e){}" });
+// 続きの保存（v1.3）を読まずに毎回始めから撮る（KEEP_SAVE=1 で前の読み込みの続きから）
+if (!process.env.KEEP_SAVE) await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.removeItem('hydro-sim.save')}catch(e){}" });
 // 配色（light / dark）を固定する。未指定なら OS の設定に従う
 if (process.env.SCHEME) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: process.env.SCHEME }] });
 
