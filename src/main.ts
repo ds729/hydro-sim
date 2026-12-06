@@ -195,7 +195,7 @@ const guide = new Guide({
 if (saved?.task) {
   const st = saved.task.stash;
   task = { id: saved.task.id, finished: false, stash: { s: st.s ?? createSim({ crop: st.crop, events: growEvents, seed: newSeed(), rules: activeRules(loadRuleSet()) }), farm: st.farm } };
-  if (scenarioById(task.id).guide) guide.start();
+  // 案内つきの課題なら案内も始めから。速度のボタンを作ったあとで（下の「前回の続きから」）
 }
 
 /** 今の課題を判定するための状態（モードごとに今遊んでいる sim の状態） */
@@ -465,6 +465,7 @@ try { guided = localStorage.getItem(GUIDED_KEY) === '1'; } catch { /* 保存で�
 if (saved) {
   setMode(saved.mode);
   setSpeed(saved.speed);
+  if (task && scenarioById(task.id).guide) guide.start();
   notices.push('💾', '前回の続きから');
 } else if (!guided && noRecords()) startTask(SCENARIOS_FIRST);
 
@@ -474,9 +475,21 @@ function saveNow() {
 }
 /** 保存を消したら、開き直すまで保存しない（閉じるときの保存で戻らないように） */
 let saveOff = false;
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); sound.pause(document.hidden); });
+// 指の長押しで出るメニュー（Android の画像・リンクのメニューなど）を出さない。入力欄とマウスの右クリックはそのまま
+addEventListener('contextmenu', e => {
+  const t = e.target as HTMLElement | null;
+  if (t?.closest('input,select,textarea')) return;
+  if ((e as PointerEvent).pointerType === 'touch' || matchMedia('(pointer:coarse)').matches) e.preventDefault();
+});
 addEventListener('pagehide', saveNow);
 let savedAt = performance.now();
+// オフラインで遊べるように（v1.3）：service worker（ビルドのときに tools/pwa/plugin.mjs が dist/sw.js を書く）。開発サーバーでは入れない。
+// 最初の読み込みを遅らせないよう、読み終わってから入れる
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const reg = () => { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => { /* 入れられない環境（プライベートブラウズなど）ではネットから読むだけ */ }); };
+  if (document.readyState === 'complete') reg(); else addEventListener('load', reg);
+}
 
 hud.update(s);
 layout();

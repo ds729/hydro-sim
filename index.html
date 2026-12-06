@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>水耕栽培シミュレータ v1.2</title>
+<!-- ホーム画面に追加（PWA、v1.3）。manifest とアイコンは public/、service worker は tools/pwa/sw.ts がビルドのときに書き出す -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2b2723" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="水耕栽培">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- 丸ゴシック（Zen Maru Gothic、SIL OFL 1.1。public/fonts/OFL.txt）を使う文字だけに切り出したもの。作り直しは tools/font/subset.sh -->
 <link rel="preload" href="/fonts/zen-maru-gothic-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/zen-maru-gothic-700.woff2" as="font" type="font/woff2" crossorigin>

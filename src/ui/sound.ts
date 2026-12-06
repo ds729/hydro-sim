@@ -36,6 +36,14 @@ export class Sound {
     if (on) { this.unlock(); this.play('measure'); }
   }
 
+  /** 裏に回ったら止め、戻ったら（オンなら）再開する（v1.3。スマホでホーム画面に戻っても警報の繰り返しが鳴り続けないように） */
+  pause(hidden: boolean): void {
+    const c = this.ctx;
+    if (!c) return;
+    if (hidden) { if (c.state === 'running') void c.suspend(); }
+    else if (this.enabled) void c.resume();
+  }
+
   private unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;

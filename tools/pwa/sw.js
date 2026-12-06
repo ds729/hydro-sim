@@ -1,0 +1,55 @@
+// service worker（v1.3：ホーム画面に追加したあと、2回目からはオフラインでも遊べるように）
+// これはひな形。ビルドのときに tools/pwa/plugin.mjs が版（全ファイルの中身のハッシュ）と取っておくファイルの一覧を差し込み、dist/sw.js に書き出す
+// - 入れたとき：ビルドした全ファイル（ゲーム・遊び方のページ・.glb・書体・アイコン、約 2MB）を取っておく
+// - ページ（index.html）：つながれば新しい版を取りに行き（4 秒で諦める）、つながらなければ取っておいた版
+// - そのほか（ハッシュ付きの JS・CSS、.glb など）：取っておいた物を先に使う。ないときだけ取りに行って足す
+// - 新しい版が来たら、古い版の取り置きを消す（次に開いたときから新しい版）
+const VERSION = '__VERSION__';
+const FILES = __FILES__;
+const CACHE = 'hydro-sim-' + VERSION;
+const PAGE_TIMEOUT = 4000;
+
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    // HTTP のキャッシュ（Pages は 10 分）を通さずに取る（古い版が混ざらないように）
+    await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('hydro-sim-') && k !== CACHE) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+  e.respondWith(req.mode === 'navigate' ? page(req, url) : asset(req));
+});
+
+/** ページ：新しい版を先に。つながらない・遅いときは取っておいた版（遊び方のページか、ゲーム） */
+async function page(req, url) {
+  const key = new URL(url.pathname.includes('/guide/') ? 'guide/' : './', self.registration.scope).href;
+  try {
+    const res = await Promise.race([fetch(req), new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), PAGE_TIMEOUT))]);
+    if (res.ok && url.search === '') (await caches.open(CACHE)).put(key, res.clone());
+    return res;
+  } catch {
+    return (await caches.match(key)) ?? Response.error();
+  }
+}
+
+/** そのほか：取っておいた物を先に */
+async function asset(req) {
+  const hit = await caches.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok && res.type === 'basic') (await caches.open(CACHE)).put(req, res.clone());
+  return res;
+}

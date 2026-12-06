@@ -9,6 +9,11 @@
 :root[data-theme="dark"]{--b1:#2b2723;--b2:#221f1b;--pn:#3d3630;--bd:#6b5d4c;--fg:#f1ead9;--mu:#b3a893;--ln:#55493d;--ac:#7fd3a0;--on:#1f2a22;--bt:#4a4139;--bth:#554b41;--bb:#5a4e42;--ok:#7fd3a0;--wa:#f0c75e;--ng:#f0937f;--okt:#7fd3a0;--wat:#f0c75e;--ngt:#f0937f;--au:#7fb0ea;--sh:rgba(0,0,0,.35);--sc:rgba(0,0,0,.5)}
 html,body{height:100%;margin:0}body{background:linear-gradient(180deg,var(--b1),var(--b2));color:var(--fg);font:500 13px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow:hidden}
 b,strong,h2,h3{font-weight:700}
+/* スマホの手触り（v1.3）：文字の選択・長押しの吹き出し（iOS）・ダブルタップの拡大・引っ張って更新・端の弾みを止める。入力欄だけは選べるまま。
+   touch-action は受け継がれず、スクロールする箱で区切られるので全部の要素に付ける（canvas は none のまま。2本指の拡大は残す） */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}:where(*){touch-action:manipulation}
+input,select,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #app{position:relative;height:100%}canvas{display:block;width:100%;height:100%;touch-action:none}
 /* 丸い縁のパネル：不透明のクリーム・太い縁・下に柔らかい影 */
 .pn{position:absolute;background:var(--pn);border:var(--bw) solid var(--bd);border-radius:var(--r-pn);padding:10px 14px;box-shadow:0 3px 0 var(--sh),0 6px 14px color-mix(in srgb,var(--sh) 60%,transparent)}
