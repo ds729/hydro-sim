@@ -4,6 +4,7 @@
 
 - 遊ぶ：https://ds729.github.io/hydro-sim/
 - 遊び方と概要：https://ds729.github.io/hydro-sim/guide/
+- スマホでは「ホーム画面に追加」すると、オフラインでも遊べます
 
 main への push で GitHub Actions が自動で公開します。
 

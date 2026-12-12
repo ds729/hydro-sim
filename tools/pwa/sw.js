@@ -8,6 +8,9 @@ const VERSION = '__VERSION__';
 const FILES = __FILES__;
 const CACHE = 'hydro-sim-' + VERSION;
 const PAGE_TIMEOUT = 4000;
+// 取り置きの照合で Vary を見ない：サーバーが Vary: Origin を返すと、取り置いたとき（Origin なし）と crossorigin 付きの JS・CSS・書体の要求（Origin あり）が
+// 別物とされ、オフラインで本体が読めない。中身は要求のヘッダで変わらない静的なファイルだけなので、URL が同じなら同じ物
+const MATCH = { ignoreVary: true };
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -41,13 +44,13 @@ async function page(req, url) {
     if (res.ok && url.search === '') (await caches.open(CACHE)).put(key, res.clone());
     return res;
   } catch {
-    return (await caches.match(key)) ?? Response.error();
+    return (await caches.match(key, MATCH)) ?? Response.error();
   }
 }
 
 /** そのほか：取っておいた物を先に */
 async function asset(req) {
-  const hit = await caches.match(req);
+  const hit = await caches.match(req, MATCH);
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok && res.type === 'basic') (await caches.open(CACHE)).put(req, res.clone());

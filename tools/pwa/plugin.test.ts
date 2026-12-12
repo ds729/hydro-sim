@@ -24,4 +24,19 @@ describe('precache', () => {
     const src = tpl.replace('__VERSION__', 'v').replace('__FILES__', JSON.stringify(['./']));
     expect(() => new Function(src)).not.toThrow();
   });
+  it('オフラインで、Vary: Origin が付いた取り置きも使う（crossorigin 付きの JS・書体）', async () => {
+    const tpl = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+    const on: Record<string, (e: unknown) => void> = {};
+    const scope = 'https://example.test/hydro-sim/';
+    const self = { addEventListener: (k: string, f: (e: unknown) => void) => { on[k] = f; }, registration: { scope } };
+    // 取り置きは Origin なしで入れた物。ignoreVary がなければ、Origin 付きの要求とは一致しない
+    const caches = { match: async (_: unknown, o?: { ignoreVary?: boolean }) => (o?.ignoreVary ? 'hit' : undefined) };
+    const fetch = async () => { throw new Error('offline'); };
+    new Function('self', 'caches', 'fetch', 'location', tpl.replace('__FILES__', '[]'))(self, caches, fetch, { origin: 'https://example.test' });
+    for (const [url, mode] of [['assets/main.js', 'cors'], ['', 'navigate'], ['guide/', 'navigate']]) {
+      let res: Promise<unknown> | undefined;
+      on.fetch({ request: { method: 'GET', url: scope + url, mode }, respondWith: (p: Promise<unknown>) => { res = p; } });
+      expect(await res).toBe('hit');
+    }
+  });
 });
