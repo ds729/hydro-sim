@@ -178,6 +178,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 
 /* ---- 下の吹き出し（#gd）：案内・観察メモ・警報・結果 */
 #gd{display:none;position:absolute;flex-direction:column;box-sizing:border-box;max-width:var(--cw);margin:0 auto;padding:14px 16px 12px;border-radius:22px;background:var(--pn);box-shadow:0 8px 30px var(--sh);z-index:4;font-size:15px;animation:rise .28s var(--ease);--sp:var(--okt)}
+.gdno #gd{display:none!important}
 #gd.t-guide{--sp:var(--wat)}#gd.t-alarm{--sp:var(--ngt)}#gd.t-offer{--sp:var(--au)}
 #gd .spk{font-size:13px;font-weight:700;color:var(--sp);margin-bottom:2px}
 .gdb{overflow-y:auto;min-height:0;overscroll-behavior:contain}.gdb p{margin:4px 0}.gdb>b:first-child{font-size:17px}.gdb h2{margin:0 0 4px;font-size:22px}.gdb .g{margin-top:10px}.gdb .gj{margin-top:8px}

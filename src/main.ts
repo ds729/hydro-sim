@@ -59,7 +59,14 @@ let resultShown = false;
 
 const view = new View($('cv') as HTMLCanvasElement);
 /** 下の吹き出し（案内・観察メモ・警報・結果・課題の判定）と、流れて消える通知（操作・朝の記録など） */
-const bubble = new Bubble({ speed: () => speed, setSpeed: v => setSpeed(v), onChange: () => layout() });
+const bubble = new Bubble({ speed: () => speed, setSpeed: v => setSpeed(v), onChange: () => {
+  // 時間を止める知らせ（警報・結果・案内）が新しく来たら、引き出しを閉じて読めるようにする
+  const m = bubble.current, key = m?.key ?? '';
+  if (m?.pause && key !== bubbleKey && sheet.open && !LAND.matches) sheet.toggle(false);
+  bubbleKey = key;
+  layout();
+} });
+let bubbleKey = '';
 const notices = new Notices($('nt'));
 const hud = new Hud(e => {
   markSeen('symptoms', `${e.factor}.${e.side}`);
@@ -366,12 +373,15 @@ function layout() {
   const floor = land ? h : bb.top, right = land ? w - bb.left : 0;
   const gd = $('gd').style, nt = $('nt').style, fab = $('fab').style;
   Object.assign(gd, { left: '12px', right: right + 12 + 'px', bottom: h - floor + 12 + 'px', maxHeight: floor - (land ? 24 : 60) + 'px' });
+  // 引き出しを開いて上に読める高さが残らないときは、吹き出しを引っ込める（閉じると戻る）
+  app.classList.toggle('gdno', !land && $('dt').offsetHeight > 0 && floor < 280);
   const gb = box('gd'), over = gb.height > 0 ? gb.top : floor;
   // 吹き出しを出している間は、丸いボタンと通知をその上に逃がす（PC は吹き出しの幅が狭いので重ならない）
   const clash = gb.height > 0 && gb.right > w - right - 96, base = clash ? over : phone ? floor : land ? h : bb.bottom;
   Object.assign(fab, { right: right + 14 + 'px', bottom: h - base + 14 + 'px' });
-  // 逃がした先が左上の札に重なるなら、カメラ、次に速度の順で隠す（吹き出しを読む間だけ）
-  const room = base - (clash && gb.right > hb.right - 90 && hb.right > w - right - 96 ? hb.bottom : 0);
+  // 逃がした先が左上の札に重なるなら、カメラ、次に速度の順で隠す（吹き出しを読む間と、引き出しを開いている間だけ）
+  const lifted = clash ? gb.right > hb.right - 90 : phone && $('dt').offsetHeight > 0;
+  const room = base - (lifted && hb.right > w - right - 96 ? hb.bottom : 0);
   $('cmw').classList.toggle('no', room < 146);
   $('fab').classList.toggle('no', room < 86);
   Object.assign(nt, { left: '14px', right: right + 96 + 'px', bottom: h - over + 14 + 'px' });
