@@ -12,18 +12,18 @@ export function alarms(fs: FacilityState, pumps: readonly [string, string][], op
   const out: Alarm[] = [];
   if (fs.outage > 0) {
     out.push({
-      key: 'outage', title: '⚡ 停電中', sub: `あと約 ${fs.outage}時間`,
+      key: 'outage', title: '停電中', sub: `あと約 ${fs.outage}時間`,
       note: `照明とポンプが止まっている。${opts.ups ? '非常用電源でポンプは動いている。' : '電気が戻るのを待つ。'}照明が点く時間帯は育たない。`,
     });
   }
   for (const [id, name] of pumps) {
     if (!fs.pumpDown.includes(id)) continue;
-    out.push({ key: `pump:${id}`, title: `🛑 ${name}のポンプ停止`, note: '吸い込み口の詰まり。養液が循環せず、酸素が減っていく。1日放っておくと根が酸欠になる。', fix: id });
+    out.push({ key: `pump:${id}`, title: `${name}のポンプ停止`, note: '吸い込み口の詰まり。養液が循環せず、酸素が減っていく。1日放っておくと根が酸欠になる。', fix: id });
   }
   return out;
 }
 
-const fixBtn = (a: Alarm, labor: boolean) => `<button data-fix="${a.fix}">🔧 直す${labor ? `<small>${BUSINESS.laborMin.fixPump}分</small>` : ''}</button>`;
+const fixBtn = (a: Alarm, labor: boolean) => `<button data-fix="${a.fix}">直す${labor ? `<small>${BUSINESS.laborMin.fixPump}分</small>` : ''}</button>`;
 
 /** HUD の上の札（1件1行。説明は吹き出しに出したので書かない）。何も起きていなければ空 */
 export function alarmHtml(list: readonly Alarm[], opts: { labor?: boolean } = {}): string {
@@ -34,7 +34,7 @@ export function alarmHtml(list: readonly Alarm[], opts: { labor?: boolean } = {}
 export function alarmMsg(list: readonly Alarm[], opts: { labor?: boolean; onFix(id: string): void }): Msg {
   return {
     key: 'alarm:' + list.map(a => a.key).join(','),
-    speaker: '🎛 制御盤', tone: 'alarm', prio: 30, pause: 'slow',
+    speaker: '制御盤', tone: 'alarm', prio: 30, pause: 'slow',
     pages: [list.map(a => `<b>${a.title}</b>${a.sub ? `（${a.sub}）` : ''}<p>${a.note}</p>${a.fix ? `<div class="g">${fixBtn(a, !!opts.labor)}</div>` : ''}`).join('')
       + '<small>閉じても、続いている間は左上に札が残ります。</small>'],
     on: b => {

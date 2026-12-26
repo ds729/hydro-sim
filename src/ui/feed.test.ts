@@ -42,8 +42,8 @@ describe('吹き出しの順番（v1.2 区切り5）', () => {
 });
 
 describe('記録の振り分け（v1.2 区切り5）', () => {
-  it('観察メモは吹き出し、操作・朝の記録・復旧は通知、停電・ポンプの停止は警報に任せて出さない', () => {
-    expect(growRoute({ hour: 0, kind: 'morning', ec: 1, ph: 6, water: 2, growth: 0 })).toBe('notice');
+  it('観察メモは吹き出し、操作・復旧は通知、朝の記録は日誌だけ、停電・ポンプの停止は警報に任せて出さない', () => {
+    expect(growRoute({ hour: 0, kind: 'morning', ec: 1, ph: 6, water: 2, growth: 0 })).toBeNull();
     expect(growRoute({ hour: 0, kind: 'outage', hours: 3 })).toBeNull();
     expect(growRoute({ hour: 0, kind: 'pumpStop', target: 'bed' })).toBeNull();
     expect(farmRoute({ hour: 0, kind: 'delivery', contract: 'c', grams: 100, short: 0, yen: 500 })).toBe('notice');
@@ -70,7 +70,7 @@ describe('記録の振り分け（v1.2 区切り5）', () => {
     expect(again).toBeDefined();
     expect(again!.pause).toBeUndefined();
     expect(again!.ttl).toBeGreaterThan(0);
-    expect(out.notices.some(n => n.text.startsWith('朝の記録'))).toBe(true);
+    expect(out.notices.some(n => n.text.startsWith('朝の記録'))).toBe(false);
   });
 
   it('栽培：手の操作は文ごとにまとめ、自動の操作は続けて起きた分を1つにまとめて数える', () => {

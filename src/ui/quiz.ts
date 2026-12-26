@@ -1,4 +1,4 @@
-// 症状診断モードの画面：問題文と答え合わせは HUD の位置（#qz）、選択肢は道具バーの位置（#qb）に出す
+// 症状診断モードの画面：問題文と答え合わせは HUD の位置（#qz）、選択肢は操作盤の道具の位置（#qb）に出す
 
 import {
   answerQuiz, causeKey, createQuiz, CROPS, diagnose, nextQuestion, QUIZ_CAUSES, questionSim, quizScore,

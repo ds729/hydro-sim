@@ -1,6 +1,6 @@
 // 下の吹き出し（v1.2 区切り5）：案内・観察メモ・警報・結果・課題の判定を1つの吹き出しで読ませる。
 // 名札はキャラクターでなく設備（作業手順書・栽培日誌・制御盤など。マスコットは置かないと決めている）。
-// 文字送り（1字ずつ出す。押すと全部出る）・ページ送り（次へ ▼）・選択肢（中のボタン）を持つ。
+// 文字送り（1字ずつ出す。押すと全部出る）・ページ送り（次へ）・選択肢（中のボタン）を持つ。
 // 出す物は2種類：出し続ける物（set。案内・警報）と、順に読む物（push。観察メモ・結果など）。優先度の高い方から1つだけ出す。
 // どれを出すかは DOM のない BubbleQueue が決める（Vitest で検査する）
 
@@ -178,8 +178,8 @@ export class Bubble {
     const last = this.page >= m.pages.length - 1, more = this.q.waiting();
     const btns: string[] = [];
     if (this.page > 0) btns.push('<button data-bn="prev">戻る</button>');
-    if (!last) btns.push('<button data-bn="next" class="on">次へ ▼</button>');
-    else if (m.closable !== false) btns.push(`<button data-bn="close"${more ? '' : ' class="on"'}>${more ? `次（あと${more}件）▼` : 'わかった'}</button>`);
+    if (!last) btns.push('<button data-bn="next" class="on">次へ</button>');
+    else if (m.closable !== false) btns.push(`<button data-bn="close"${more ? '' : ' class="on"'}>${more ? `次（あと${more}件）` : 'わかった'}</button>`);
     const pg = m.pages.length > 1 ? `<small class="gpg">${this.page + 1}/${m.pages.length}</small>` : '';
     return btns.length || pg ? pg + btns.join('') : '';
   }

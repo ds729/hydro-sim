@@ -49,3 +49,6 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--mu)}
 #crops td:last-child,#tools td:nth-child(3),#equipment td:last-child,#symptomTable td:not(:first-child){min-width:13em}
 #symptomTable td:first-child{white-space:nowrap}
 .tw{-webkit-overflow-scrolling:touch}
+
+/* 道具の線画 */
+#tools .ic{display:inline-block;vertical-align:-4px;margin-right:6px}

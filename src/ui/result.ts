@@ -37,7 +37,7 @@ export function resultMsg(r: Result, crop: string, onRestart: (crop: string) => 
     + `<small>別の作物で</small><div class="g">${Object.entries(CROPS).filter(([id]) => id !== crop)
       .map(([id, c]) => `<button data-crop="${id}">${shortName(c.name)}</button>`).join('')}</div>`;
   return {
-    key: `result:${r.outcome}:${crop}:${r.quality}:${r.profit}`, speaker: '📖 栽培日誌', tone: 'result', prio: 40, closable: false,
+    key: `result:${r.outcome}:${crop}:${r.quality}:${r.profit}`, speaker: '栽培日誌', tone: 'result', prio: 40, closable: false,
     pages: [`<h2>${title}</h2><div>${sub}</div>${note}${lossHtml(r)}`, `<div class="rs">${money}${next}</div>`],
     on: b => {
       if (b.dataset.crop) onRestart(b.dataset.crop);

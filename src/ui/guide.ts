@@ -1,10 +1,10 @@
-// 初回の案内（課題「はじめての収穫」）：吹き出しで次の操作を示し、押すボタンと丸メーターを光らせる。
+// 初回の案内（課題「はじめての収穫」）：吹き出しで次の操作を示し、押すボタンとメーターを光らせる。
 // どの操作を案内するかは sim の値と作物の適正帯から決める（guideIssue。純粋な関数なので Vitest で検査する）
 
 import { cropSpec, valuesOf, type Factor, type SimState } from '../sim';
 import type { Msg } from './bubble';
 
-/** 案内する困りごと（要因と向き）と、押すボタン（道具バーのキー。null は「待つ」） */
+/** 案内する困りごと（要因と向き）と、押すボタン（道具のキー。null は「待つ」） */
 export interface Issue { factor: Factor; side: 'low' | 'high'; key: string | null }
 
 /** 帯の端からこの割合の内側に来たら案内を出し、RESOLVE の内側まで戻ったら解決とみなす（出たり消えたりしないように差をつける） */
@@ -37,11 +37,11 @@ export function guideIssue(s: SimState, active: Issue | null): Issue | null {
 
 /** 困りごとごとの吹き出しの文 */
 const TEXT: Record<string, [string, string]> = {
-  'ec.low': ['EC が低い＝肥料が足りない', 'このままだと葉が黄緑になります。<b>🧪 肥料</b>を押して、EC の印を緑の帯に入れよう（3回くらい）。'],
-  'ec.high': ['EC が高い＝養液が濃い', '水が吸われて肥料が濃くなりました。<b>💧 水</b>で薄めよう。'],
-  'ph.high': ['pH が上がってきた', '根が育つと pH は上がっていきます。6.5 を超えると養分が吸いにくくなるので、<b>▼ pHダウン</b>を1回。'],
-  'ph.low': ['pH が下がりすぎ', '<b>▲ pHアップ</b>で 5.5〜6.5 に戻そう。'],
-  'water.low': ['液量が減ってきた', '苗が水を吸って減りました。<b>💧 水</b>を足そう。'],
+  'ec.low': ['EC が低い＝肥料が足りない', 'このままだと葉が黄緑になります。<b>肥料</b>を押して、EC の棒を緑の帯に入れよう（3回くらい）。'],
+  'ec.high': ['EC が高い＝養液が濃い', '水が吸われて肥料が濃くなりました。<b>水</b>で薄めよう。'],
+  'ph.high': ['pH が上がってきた', '根が育つと pH は上がっていきます。6.5 を超えると養分が吸いにくくなるので、<b>pH を下げる</b>を1回。'],
+  'ph.low': ['pH が下がりすぎ', '<b>pH を上げる</b>で 5.5〜6.5 に戻そう。'],
+  'water.low': ['液量が減ってきた', '苗が水を吸って減りました。<b>水</b>を足そう。'],
   'water.high': ['液量が多い', '水の入れすぎ。苗が吸って減るまで待とう（足さない）。'],
 };
 
@@ -101,7 +101,7 @@ export class Guide {
     if (this.stage === 'end') return;
     if (s.result) { this.end(); return; }
     if (this.stage === 'intro') {
-      this.show('<b>ようこそ！ラディッシュを1トレイ、8日で育てます</b><p>光っている丸いメーターが養液の EC（肥料の濃さ）・pH・液量。点が今の値で、<b>緑の帯が適正</b>。外れると縁が黄・赤になるので、道具バーのボタンで戻します。メーターか栽培槽を押すと詳しい値と推移。困ったときはこの吹き出しが教えます。</p>'
+      this.show('<b>ようこそ！ラディッシュを1トレイ、8日で育てます</b><p>光っているのが養液の EC（肥料の濃さ）・pH・液量。棒が今の値で、<b>緑の帯が適正</b>。外れると黄・赤になるので、下の道具で戻します。時間は右の丸いボタンで止める・動かす、長押しで速さを選べます。</p>'
         + '<div class="g"><button data-ga="start" class="on">はじめる</button><button data-ga="skip">案内なしで</button></div>', ['#mt']);
       return;
     }
@@ -125,7 +125,7 @@ export class Guide {
       const hint = this.hooks.speed() === 0 ? '<small>直したら時間が進みます。</small>' : '';
       this.show(`<b>${title}</b><p>${body}</p>${hint}`, [`#mt-${a.factor}`, ...(a.key ? [`#bar .tl[data-k="${a.key}"]`] : [])]);
     } else if (now < this.praiseUntil) {
-      this.show('<b>👍 戻りました</b><p>緑の帯に入っていれば品質は落ちません。また外れそうになったら知らせます。</p>', []);
+      this.show('<b>戻りました</b><p>緑の帯に入っていれば品質は落ちません。また外れそうになったら知らせます。</p>', []);
     } else if (s.crop.growth >= 0.85 && !this.ripeShown) {
       this.ripeShown = true;
       this.praiseUntil = 0;
@@ -142,7 +142,7 @@ export class Guide {
     this.html = key;
     // 吹き出しの key は見出しごと（困りごとが替わったら文字送りし直す。「直したら時間が進みます」の出し入れでは送り直さない）
     const head = /<b>(.*?)<\/b>/.exec(html)?.[1] ?? '';
-    this.hooks.say(html ? { key: 'guide:' + head, speaker: '📋 作業手順書', tone: 'guide', prio: 20, closable: false, pages: [html], on: b => this.onButton(b) } : null);
+    this.hooks.say(html ? { key: 'guide:' + head, speaker: '作業手順書', tone: 'guide', prio: 20, closable: false, pages: [html], on: b => this.onButton(b) } : null);
     for (const el of document.querySelectorAll('.hl')) el.classList.remove('hl');
     for (const t of targets) document.querySelector(t)?.classList.add('hl');
   }

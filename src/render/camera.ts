@@ -1,4 +1,4 @@
-// カメラ：正投影。プリセット・ドラッグ回転・ホイールでズーム
+// カメラ：正投影。プリセット・1本指（ドラッグ）で回転・2本指で拡大と移動・ホイールでズーム
 // 倍率は「収める点がパネルに隠れない領域（safe）に収まる最大の倍率」。safe の候補が複数あるときは被写体が大きく映る方を使い、
 // 投影をずらして点の外接矩形を safe の中央に置く。
 // cut のあるプリセットは近クリップ面を注視点の手前に置き、それより手前の物を切り落とす（断面図の考え方。モニタの前の枠・ケーブルなど）
@@ -53,6 +53,8 @@ export class CameraRig {
   private preset: PresetName | null = null;
   /** プリセットに合わせた倍率（ズームの範囲とリサイズ時の補正に使う） */
   private fitZoom = 1;
+  /** プリセットに合わせたずらし量（2本指の移動は、ここからの差として持つ） */
+  private fitOff: [number, number] = [0, 0];
   private goal: Pose = [0, 1, 1, 0, 0, 0, 0, 0, NO_CUT];
   private cur: Pose = [0, 1, 1, 0, 0, 0, 0, 0, NO_CUT];
   private v = new THREE.Vector3();
@@ -99,8 +101,36 @@ export class CameraRig {
     this.goal[2] *= k;
     this.cur[2] *= k;
     this.fitZoom = z;
-    this.goal[6] = this.cur[6] = ox;
-    this.goal[7] = this.cur[7] = oy;
+    // 2本指で動かした分は残す（遊んでいる間の部品の出入りで、見ている所が戻らないように）
+    this.goal[6] = this.cur[6] = ox + (this.goal[6] - this.fitOff[0]) * k;
+    this.goal[7] = this.cur[7] = oy + (this.goal[7] - this.fitOff[1]) * k;
+    this.fitOff = [ox, oy];
+  }
+
+  /** 回す・拡大する・動かすで、プリセットの見え方から変えてあるか */
+  get moved(): boolean {
+    if (!this.preset) return false;
+    const p: Preset = PRESETS[this.preset], g = this.goal;
+    return Math.abs(g[0] - p.theta) > 0.02 || Math.abs(g[1] - p.phi) > 0.02 || Math.abs(g[2] / this.fitZoom - 1) > 0.02
+      || Math.hypot(g[6] - this.fitOff[0], g[7] - this.fitOff[1]) > 4;
+  }
+
+  /** 今のプリセットの見え方に戻す */
+  reset(): void { if (this.preset) this.goTo(this.preset); }
+
+  /**
+   * 2本指の拡大と移動：画面の点 (x, y) にある物を (x + dx, y + dy) へ動かし、そこを中心に k 倍にする。
+   * 指に付いて動くように、補間せずにその場で変える。遠くへ行きすぎて見失わないように、動かせる量は画面の半分ぶんまで
+   */
+  pinch(x: number, y: number, dx: number, dy: number, k: number): void {
+    const [w, h] = this.size, f = this.fitZoom, z0 = this.cur[2], z = Math.min(f * 5, Math.max(f * 0.6, z0 * k)), r = z / z0;
+    const move = (v: number, half: number, at: number, d: number, fit: number) => {
+      const o = half - at - d + (at - half + v) * r, lim = half * (z / f);
+      return Math.min(fit + lim, Math.max(fit - lim, o));
+    };
+    this.goal[2] = this.cur[2] = z;
+    this.goal[6] = this.cur[6] = move(this.cur[6], w / 2, x, dx, this.fitOff[0]);
+    this.goal[7] = this.cur[7] = move(this.cur[7], h / 2, y, dy, this.fitOff[1]);
   }
 
   /** プリセットへ移る。instant なら補間せずにその場で切り替える */
@@ -108,6 +138,7 @@ export class CameraRig {
     const p: Preset = PRESETS[name], [z, t, ox, oy] = this.fit(name);
     this.preset = name;
     this.fitZoom = z;
+    this.fitOff = [ox, oy];
     this.goal = [p.theta, p.phi, z, ...t, ox, oy, p.cut ?? NO_CUT];
     // ドラッグで何周も回した後でも近い向きから回り込む
     this.cur[0] = p.theta + (((this.cur[0] - p.theta) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
@@ -123,16 +154,29 @@ export class CameraRig {
     this.camera.setViewOffset(w, h, this.cur[6], this.cur[7], w, h);
   }
 
-  /** ドラッグで回転、ホイールでズーム */
+  /** 1本指（ドラッグ）で回転、2本指で拡大と移動、ホイールでズーム */
   attach(el: HTMLElement): void {
-    let drag: [number, number] | null = null;
-    el.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
-    el.addEventListener('pointerup', () => { drag = null; });
+    const pts = new Map<number, [number, number]>();
+    /** 2本の指の真ん中と間隔 */
+    const pair = () => {
+      const [a, b] = [...pts.values()];
+      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]))];
+    };
+    el.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); });
+    for (const t of ['pointerup', 'pointercancel'] as const) el.addEventListener(t, e => { pts.delete(e.pointerId); });
     el.addEventListener('pointermove', e => {
-      if (!drag) return;
-      this.goal[0] -= (e.clientX - drag[0]) * 0.006;
-      this.goal[1] = Math.max(0.001, Math.min(1.62, this.goal[1] - (e.clientY - drag[1]) * 0.006));
-      drag = [e.clientX, e.clientY];
+      const old = pts.get(e.pointerId);
+      if (!old) return;
+      const at: [number, number] = [e.clientX, e.clientY];
+      if (pts.size === 1) {
+        this.goal[0] -= (at[0] - old[0]) * 0.006;
+        this.goal[1] = Math.max(0.001, Math.min(1.62, this.goal[1] - (at[1] - old[1]) * 0.006));
+      }
+      if (pts.size !== 2) { pts.set(e.pointerId, at); return; }
+      const [x0, y0, d0] = pair();
+      pts.set(e.pointerId, at);
+      const [x1, y1, d1] = pair(), r = el.getBoundingClientRect();
+      this.pinch(x0 - r.left, y0 - r.top, x1 - x0, y1 - y0, d1 / d0);
     });
     el.addEventListener('wheel', e => {
       e.preventDefault();

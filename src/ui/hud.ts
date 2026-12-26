@@ -1,25 +1,40 @@
-// HUD（栽培モード）：左上の時計のピルと丸メーター、栽培槽の詳細カード（ゲージ・生育・健康・推移グラフ）、タブレットの栽培日誌・推移
+// 栽培モードの表示：左上の日数と作物、操作盤のメーターと引き出しの詳細（帯・生育・健康・助言・推移グラフ）、記録のページ（日誌・推移）
 
-import { LIGHT, TRACE_HOURS, cropSpec, dayOf, isLit, mixing, powered, valuesOf, type CropSpec, type DoseSupply, type Factor, type SimEvent, type SimState } from '../sim';
+import { LIGHT, TRACE_HOURS, cropSpec, dayOf, diagnose, isLit, mixing, powered, valuesOf, type CropSpec, type DoseSupply, type Factor, type SimEvent, type SimState } from '../sim';
+import { icon } from './icons';
 import { journalHtml } from './journal';
-import { meters, numBox, setClock } from './meters';
+import { bandState, meters, setClock } from './meters';
 import { shortName } from './result';
 import { autoHtml } from './rules';
-import { appOpen } from './tablet';
+import { appOpen } from './pages';
+import { SYMPTOMS } from './symptoms';
 
 const $ = (id: string) => document.getElementById(id)!;
 
-/** [要因, 表示名, ゲージの下端, 上端] */
-const GAUGES: [Factor, string, number, number][] = [['ec', 'EC (mS/cm)', 0, 3], ['ph', 'pH', 4, 8], ['water', '液量 (L)', 0, 3]];
+/** 詳細に出す要因の見出しと単位 */
+const DETAIL: [Factor, string, string][] = [['ec', 'EC', ' mS/cm'], ['ph', 'pH', ''], ['water', '液量', ' L']];
 /** 推移グラフの縦軸（下端・上端）と線の色 */
 const SCALE: Record<Factor, [number, number, string]> = { ec: [0, 3, '#2f9e5b'], ph: [4, 8, '#3b82d6'], water: [0, 3, '#d98a1a'] };
 /** 操作の印の色（動かす値の線の色） */
 const DOSE_COLOR: Record<DoseSupply, string> = { fertilizer: '#2f9e5b', water: '#d98a1a', phDown: '#3b82d6', phUp: '#3b82d6' };
 
-/** ゲージの背景：赤（0）・黄（適合度が下がる帯）・緑（適正帯）。色は style.css の帯の変数（昼・夜で変わる） */
-export function bandGradient(b: readonly number[], p: (x: number) => string): string {
-  const ng = 'color-mix(in srgb,var(--ng) 60%,transparent)', wa = 'color-mix(in srgb,var(--wa) 60%,transparent)';
-  return `linear-gradient(90deg,${ng} 0 ${p(b[0])}%,${wa} ${p(b[0])}% ${p(b[1])}%,var(--ok) ${p(b[1])}% ${p(b[2])}%,${wa} ${p(b[2])}% ${p(b[3])}%,${ng} ${p(b[3])}%)`;
+type Values = Record<Factor, number>;
+
+/** 収穫までの残り。適正帯に保てた場合の見込み（生育の残り × 作物の日数） */
+export function leftText(s: SimState, spec: CropSpec): string {
+  if (s.result) return s.result.outcome === 'harvest' ? '収穫済み' : '終了';
+  const d = (1 - s.crop.growth) * spec.days;
+  return d < 1 ? '収穫まで 1日以内' : `収穫まで 約${Math.round(d)}日`;
+}
+
+/** 詳細の助言：適正帯から外れている要因のうち、成長への影響がいちばん大きいもの。資材が混ざれば戻るなら待つ */
+export function tipOf(s: SimState, spec: CropSpec): { state: 'ok' | 'wa' | 'ng'; title: string; text: string } {
+  if (!powered(s.facility)) return { state: 'wa', title: '停電中', text: 'センサが止まっているので、値は停電の前の読みのままです。' };
+  const now = valuesOf(s, 'sensor'), out = (v: Values) => DETAIL.filter(([k]) => bandState(v[k], spec.bands[k]) !== 'ok');
+  if (!out(now).length) return { state: 'ok', title: '3つとも適正帯の中', text: 'このまま保てば、品質は落ちません。' };
+  if (mixing(s) && !out(valuesOf(s, 'settled')).length) return { state: 'wa', title: '混ざるのを待っています', text: '入れた資材が混ざると適正帯に戻る見込みです（30分〜1時間）。' };
+  const w = diagnose(s, 'sensor').worst, [, label] = DETAIL.find(([k]) => k === w.key)!, side = now[w.key] < spec.bands[w.key][1] ? 'low' : 'high';
+  return { state: bandState(now[w.key], spec.bands[w.key]), title: `${label} が${side === 'low' ? '低い' : '高い'}`, text: SYMPTOMS[`${w.key}.${side}`].fix };
 }
 
 export class Hud {
@@ -28,8 +43,7 @@ export class Hud {
   /** 推移グラフの期間：all＝植えてから全期間（2時間ごとの本当の値）、day＝直近24時間（30分ごとのセンサの読み） */
   private view: 'all' | 'day' = 'all';
 
-  constructor(spec: CropSpec, private onAdvice: (e: Extract<SimEvent, { kind: 'advice' }>) => void) {
-    this.setCrop(spec);
+  constructor(private onAdvice: (e: Extract<SimEvent, { kind: 'advice' }>) => void) {
     for (const b of document.querySelectorAll<HTMLButtonElement>('.chv button')) b.onclick = () => this.setView(b.dataset.v as 'all' | 'day');
   }
 
@@ -38,37 +52,22 @@ export class Hud {
     for (const b of document.querySelectorAll<HTMLButtonElement>('.chv button')) b.classList.toggle('on', b.dataset.v === v);
   }
 
-  /** 作物の名前とゲージ（適正帯の色）を作り直す。作物を変えて始め直すときにも呼ぶ */
-  setCrop(spec: CropSpec): void {
+  /** 作物を変えて始め直すときに呼ぶ（日誌を描き直す） */
+  setCrop(): void {
     this.lastEvent = undefined;
-    $('cn').textContent = `🌱 ${shortName(spec.name)}　詳しく`;
-    $('dcn').textContent = spec.name;
-    $('gs').innerHTML = GAUGES.map(([k, label]) =>
-      `<div class="row"><b>${label}</b><span id="v${k}"></span><div class="tr" id="t${k}"><div class="mk" id="m${k}"></div></div></div>`).join('');
-    for (const [k, , lo, hi] of GAUGES) {
-      const b = spec.bands[k], p = (x: number) => (((x - lo) / (hi - lo)) * 100).toFixed(1);
-      $('t' + k).style.background = bandGradient(b, p);
-    }
   }
 
   update(s: SimState): void {
-    // ゲージはセンサの読み。入れた資材がまだ混ざっていなければ、混ざったときの見込みを「→」で添える。
+    // メーターはセンサの読み。入れた資材がまだ混ざっていなければ、混ざったときの見込みを添える。
     // 停電中はセンサ（制御器）も止まり、停電の前の読みのまま（薄く出す）
     const values = valuesOf(s, 'sensor'), ahead = mixing(s) ? valuesOf(s, 'settled') : null, spec = cropSpec(s), dy = dayOf(s);
-    const stale = !powered(s.facility);
-    meters().update({ values, bands: spec.bands, ahead, stale, title: '押すと栽培槽の詳しい値・生育・推移グラフ' });
-    for (const [k, , lo, hi] of GAUGES) {
-      const v = values[k].toFixed(2), a = ahead?.[k].toFixed(2), el = $('v' + k);
-      el.innerHTML = a && a !== v ? `${v}<small class="ah">→${a}</small>` : v;
-      el.classList.toggle('stale', stale);
-      el.title = stale ? '停電中：センサが止まり、停電の前の読みのまま' : a && a !== v ? '入れた資材が混ざりきると右の値になる見込み（混ざるまで30分〜1時間ほど）' : 'センサの読み（30分ごと）';
-      $('m' + k).style.left = Math.max(0, Math.min(100, ((values[k] - lo) / (hi - lo)) * 100)) + '%';
-    }
-    const lit = isLit(s.hour), on = powered(s.facility);
-    setClock($('day'), `Day ${numBox(dy)} / ${spec.days}` + (dy > spec.days ? '（超過）' : '') + `・${numBox(s.hour % 24)}時 ${!on ? '⚡' : lit ? '💡' : '🌙'}`);
-    $('day').title = !on ? '停電中：照明とポンプが止まっている' : lit ? `照明 点灯中（${LIGHT.on}〜${LIGHT.off}時）` : `照明 消灯中（${LIGHT.off}〜${LIGHT.on}時）。夜は吸水が少ない`;
+    const stale = !powered(s.facility), lit = isLit(s.hour);
+    meters().update({ values, bands: spec.bands, ahead, stale, title: '押すか上に滑らせると、詳しい値と推移' });
+    setClock($('day'), `${dy}日目 ${s.hour % 24}時${icon(stale ? 'bolt' : lit ? 'sun' : 'moon', 20)}`);
+    $('day').title = stale ? '停電中：照明とポンプが止まっている' : lit ? `照明 点灯中（${LIGHT.on}〜${LIGHT.off}時）` : `照明 消灯中（${LIGHT.off}〜${LIGHT.on}時）。夜は吸水が少ない`;
+    setClock($('cn'), `${shortName(spec.name)}・${leftText(s, spec)}`);
     $('gb').style.width = s.crop.growth * 100 + '%';
-    $('hb').style.width = Math.max(0, s.crop.health) + '%';
+    if (document.getElementById('app')!.classList.contains('dto')) this.detail(s, spec, values, ahead);
     const last = s.log.at(-1);
     if (last !== this.lastEvent) {
       this.lastEvent = last;
@@ -80,9 +79,22 @@ export class Hud {
     }
     const au = $('au'), ah = autoHtml(s);
     if (au.dataset.h !== ah) { au.dataset.h = ah; au.innerHTML = ah; }
-    // 推移グラフは詳細カード・タブレットの推移を開いているときだけ描く
+    // 推移グラフは詳細・記録の推移を開いているときだけ描く
     if (document.getElementById('app')!.classList.contains('dto')) this.chart($('ch') as HTMLCanvasElement, s, spec);
     if (appOpen('trend')) this.chart($('tch') as HTMLCanvasElement, s, spec);
+  }
+
+  /** 引き出しの詳細：適正帯と混ざったときの見込み（メーターの下に並ぶ）・生育と健康・助言 */
+  private detail(s: SimState, spec: CropSpec, values: Values, ahead: Values | null) {
+    setClock($('gs'), DETAIL.map(([k, , unit]) => {
+      const b = spec.bands[k], a = ahead?.[k].toFixed(2);
+      return `<div>適正 ${b[1].toFixed(1)}〜${b[2].toFixed(1)}${k === 'water' ? unit : ''}${a && a !== values[k].toFixed(2) ? `<b>混ざると ${a}</b>` : ''}</div>`;
+    }).join(''));
+    const g = Math.round(s.crop.growth * 100), h = Math.max(0, Math.round(s.crop.health));
+    setClock($('gh'), [['生育', g], ['健康', h]].map(([t, v]) => `<div><span>${t}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}%</b></div>`).join(''));
+    const t = tipOf(s, spec);
+    setClock($('tip'), `<b>${t.title}</b>${t.text}`);
+    $('tip').className = t.state;
   }
 
   /**

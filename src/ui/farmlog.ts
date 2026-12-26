@@ -1,4 +1,4 @@
-// 経営の記録の文（DOM なし）：タブレットの経営の記録・吹き出し・通知で使う。sim はイベントと数値だけを出す
+// 経営の記録の文（DOM なし）：帳簿の記録・吹き出し・通知で使う。sim はイベントと数値だけを出す
 
 import { BUSINESS, CROPS, contractById, totals, type FarmEvent, type FarmState, type ShortCause } from '../sim';
 import { shortName } from './result';
@@ -24,7 +24,7 @@ const SHORT: Record<ShortCause, [string, string]> = {
   sownLate: ['播くのが遅く、納品日までに育ち終わらなかった。', '納品日から「育つ日数＋1〜2日」さかのぼって播く（育つ日数は帳簿の見込み）。'],
   lowYield: ['収穫した量が納品量に足りなかった。', '1トレイの収量は等級と健康で変わる。納品量に対して余裕のある枚数を播く。'],
   soldOff: ['取り置き（納品の2日前から）より前に、在庫を卸に出していた。', '卸に出すのは、次の納品に要る分を残してから。'],
-  notSown: ['この作物を播いていなかった。', '📱 タブレットの経営（契約）で次の納品日を見て、そこから育つ日数をさかのぼって播く。'],
+  notSown: ['この作物を播いていなかった。', '「帳簿」の契約で次の納品日を見て、そこから育つ日数をさかのぼって播く。'],
 };
 
 /** 原因・結果・対処の行（栽培日誌の観察メモと同じ形） */
@@ -64,7 +64,7 @@ export function farmRow(f: FarmState, e: FarmEvent): Row | null {
         const o = contractById(e.offer);
         text = `📨 ${o.name}から取引の申し出（${cropName(o.crop)} ${o.grams}g・毎週${WD[o.weekday]}）`;
         cls = 'o';
-        note = '<div class="jw"><i>なぜ</i>納品を守って評判が上がった。📱 タブレットの経営（契約）で受けるか断る。</div>';
+        note = '<div class="jw"><i>なぜ</i>納品を守って評判が上がった。「帳簿」の契約で受けるか断る。</div>';
         break;
       }
       case 'direct': text = `🏪 直売 ${e.grams.toFixed(0)}g ${yen(e.yen)}`; break;
@@ -129,7 +129,7 @@ export function logHtml(f: FarmState): string {
     if (last && last.hour === e.hour && last.text === r.text && !r.memo) last.n++;
     else rows.push({ hour: e.hour, n: 1, ...r });
   }
-  if (!rows.length) return '<small>空きトレイを押して種を播こう。契約の納品日（📱 タブレットの経営の契約）から逆算して播くのがコツ。</small>';
+  if (!rows.length) return '<small>空きトレイを押して種を播こう。契約の納品日（「帳簿」の契約）から逆算して播くのがコツ。</small>';
   return rows.slice(-40).reverse().map(r => `<div class="jn${r.cls ? ' ' + r.cls : ''}"><small>${when(r.hour)}</small> <span class="jt">${r.text}${r.n > 1 ? ` ×${r.n}` : ''}</span>${r.memo ?? ''}</div>`).join('');
 }
 

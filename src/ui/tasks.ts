@@ -1,4 +1,4 @@
-// 課題の画面：タブレットの「課題」一覧、課題中の目標（HUD の上）、達成の判定の表示。中身は scenarios.json と sim の judgeScenario から作る。
+// 課題の画面：「課題」のページの一覧、課題中の目標（HUD の上）、達成の判定の表示。中身は scenarios.json と sim の judgeScenario から作る。
 // 達成の記録と自己ベストはこのブラウザに保存する
 
 import { CROPS, SCENARIOS, scenarioById, type GoalCheck, type Scenario, type Verdict } from '../sim';
@@ -6,7 +6,7 @@ import type { Msg } from './bubble';
 import { qualityText, yen } from './records';
 import { shortName } from './result';
 import { readStore, writeStore } from './store';
-import { closeTablet, showApp } from './tablet';
+import { closePage, showApp } from './pages';
 
 const KEY = 'hydro-sim.tasks';
 const $ = (id: string) => document.getElementById(id)!;
@@ -96,10 +96,10 @@ const STATUS: Record<Verdict['status'], string> = { running: '', cleared: '<b cl
 /** 課題中の目標（HUD の上、#tg）。やめる・もう一度・一覧・終える・ルール（自動制御の課題）のボタンは data-ta で main が受ける */
 export function goalHtml(sc: Scenario, v: Verdict): string {
   if (v.status === 'running') {
-    const ru = sc.rules ? '<button data-ta="rules" title="自動制御のルールを組む">⚙ ルール</button>' : '';
-    return `<div class="th"><b>🎯 ${sc.title}</b><span>${ru}<button data-ta="quit">やめる</button></span></div>${checksHtml(v)}`;
+    const ru = sc.rules ? '<button data-ta="rules" title="自動制御のルールを組む">ルール</button>' : '';
+    return `<div class="th"><b>${sc.title}</b><span>${ru}<button data-ta="quit">やめる</button></span></div>${checksHtml(v)}`;
   }
-  return `<div class="th"><b>🎯 ${sc.title}</b>${STATUS[v.status]}</div>${checksHtml(v)}`
+  return `<div class="th"><b>${sc.title}</b>${STATUS[v.status]}</div>${checksHtml(v)}`
     + '<div class="g3 tb"><button data-ta="retry">もう一度</button><button data-ta="list">一覧</button><button data-ta="quit" title="課題を終えて、元の続きに戻る">終える</button></div>';
 }
 
@@ -117,7 +117,7 @@ export function verdictHtml(sc: Scenario, v: Verdict): string {
 /** 課題の終わりの吹き出し（症状診断・経営。栽培は結果の吹き出しに入れる）。「わかった」で閉じて結果を見られる */
 export function verdictMsg(sc: Scenario, v: Verdict, onAction: (a: string) => void): Msg {
   return {
-    key: `verdict:${sc.id}:${v.status}:${v.score}`, speaker: '🎯 課題', tone: 'result', prio: 40, pages: [verdictHtml(sc, v)],
+    key: `verdict:${sc.id}:${v.status}:${v.score}`, speaker: '課題', tone: 'result', prio: 40, pages: [verdictHtml(sc, v)],
     on: b => { if (b.dataset.ta) onAction(b.dataset.ta); else return true; },
   };
 }
@@ -125,7 +125,7 @@ export function verdictMsg(sc: Scenario, v: Verdict, onAction: (a: string) => vo
 /** 課題の一覧を開く。onStart に課題の id を渡す */
 export function openTasks(onStart: (id: string) => void, current: string | null): void {
   const done = SCENARIOS.filter(s => records[s.id]?.cleared).length;
-  $('tsp').innerHTML = `<div class="zh"><h2>課題 ${done}/${SCENARIOS.length}</h2><button id="tsc" aria-label="閉じる">✕</button></div><div class="zl">`
+  $('tsp').innerHTML = '<div class="zl">'
     + SCENARIOS.map((sc, i) => {
       const r = records[sc.id], crop = sc.crop ? `・${shortName(CROPS[sc.crop].name)}` : '';
       const best = r?.best !== null && r?.best !== undefined ? `<br>🏆 自己ベスト ${bestText(sc.id, r.best)}` : '';
@@ -133,7 +133,6 @@ export function openTasks(onStart: (id: string) => void, current: string | null)
         + `<small>${MODE[sc.mode]}${crop}${sc.guide ? '・案内つき' : ''}${sc.rules ? '・⚙ 自動制御' : ''}${best}</small><p>${sc.brief}</p>`
         + `<button data-id="${sc.id}">${sc.id === current ? 'はじめから' : '挑戦する'}</button></div>`;
     }).join('') + '</div><small class="zn">課題の途中で別のモード・作物に変えると、課題をやめて元の続きに戻ります。</small>';
-  showApp('tasks');
-  for (const b of $('tsp').querySelectorAll<HTMLButtonElement>('button[data-id]')) b.onclick = () => { closeTablet(); onStart(b.dataset.id!); };
-  $('tsc').onclick = () => closeTablet();
+  showApp('tasks', `課題 ${done}/${SCENARIOS.length}`);
+  for (const b of $('tsp').querySelectorAll<HTMLButtonElement>('button[data-id]')) b.onclick = () => { closePage(); onStart(b.dataset.id!); };
 }

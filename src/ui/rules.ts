@@ -1,4 +1,4 @@
-// 自動制御ルールの画面（v1.1。栽培モードだけ）：タブレットの「⚙ ルール」（行の追加・編集・有効/無効・ひな形）と、HUD の自動運転中の表示。
+// 自動制御ルールの画面（v1.1。栽培モードだけ）：「その他」の自動制御（行の追加・編集・有効/無効・ひな形）と、HUD の自動運転中の表示。
 // ルールはこのブラウザに保存し、始め直しても同じルールで回す（作物を変えたらひな形を入れ直すかは遊ぶ人が決める）
 
 import {
@@ -6,7 +6,7 @@ import {
   type DoseSupply, type Factor, type Rule, type SimEvent, type SimState,
 } from '../sim';
 import { readStore, writeStore } from './store';
-import { appOpen, closeTablet, showApp } from './tablet';
+import { appOpen, showApp } from './pages';
 
 const KEY = 'hydro-sim.rules';
 const $ = (id: string) => document.getElementById(id)!;
@@ -62,7 +62,7 @@ export function autoHtml(s: SimState): string {
   const { n, last } = autoStats(s.log), off = !powered(s.facility);
   const lastText = last && last.command.type === 'dose'
     ? `<small>直近 ${minuteText(last.minute!)} 行${last.rule! + 1}：${doseText(last.command.supply, last.command.amount)}</small>` : '<small>まだ動いていない</small>';
-  return `<button data-ru title="自動制御のルールを開く">⚙ ${off ? '停電で停止中' : '自動運転中'}</button>`
+  return `<button data-ru title="自動制御のルールを開く">${off ? '停電で停止中' : '自動運転中'}</button>`
     + `<span>${rows}行・自動の操作 ${n}回</span>${off ? '<small>停電中は制御器（センサ・ルール）も止まる</small>' : lastText}`;
 }
 
@@ -75,7 +75,7 @@ export interface RulePanelHost {
   apply(rules: Rule[]): void;
 }
 
-/** タブレットの「⚙ ルール」 */
+/** 「その他」の自動制御のページ */
 export class RulePanel {
   set: RuleSet = loadRuleSet();
 
@@ -91,8 +91,6 @@ export class RulePanel {
     this.render();
     showApp('rules');
   }
-
-  close(): void { if (appOpen('rules')) closeTablet(); }
 
   get isOpen() { return appOpen('rules'); }
 
@@ -113,14 +111,14 @@ export class RulePanel {
   }
 
   private render(): void {
-    const p = $('rup'), head = '<div class="zh"><h2>⚙ 自動制御</h2><button data-ra="close" aria-label="閉じる">✕</button></div>';
+    const p = $('rup');
     if (this.host.locked()) {
-      p.innerHTML = head + '<div class="zl"><p>この課題の途中は自動制御を使えません（手の操作で達成する課題です。ルールを使う課題は一覧の「⚙ 自動制御」）。課題をやめると、保存したルールで続きから回ります。</p></div>';
+      p.innerHTML = '<div class="zl"><p>この課題の途中は自動制御を使えません（手の操作で達成する課題です。ルールを使う課題は一覧の「⚙ 自動制御」）。課題をやめると、保存したルールで続きから回ります。</p></div>';
       return;
     }
     const s = this.host.sim(), crop = CROPS[s.crop.id], { on, rules } = this.set;
     const band = (k: Factor) => `${crop.bands[k][1].toFixed(1)}〜${crop.bands[k][2].toFixed(1)}${SENSOR[k][1]}`;
-    p.innerHTML = head + '<div class="zl">'
+    p.innerHTML = '<div class="zl">'
       + `<div class="rsw"><b>自動運転</b><div class="g"><button data-ra="on" class="${on ? 'on' : ''}">入</button><button data-ra="off" class="${on ? '' : 'on'}">切</button></div></div>`
       + `<small class="rn">センサの読み（30分ごとに更新）を5分ごとに見て、条件に合った行の資材を入れます。入れた資材が混ざって読みに出るまで30分〜1時間かかるので、`
       + `<b>待ち時間</b>がないと入れすぎます。上げる線と下げる線の間をあける（<b>不感帯</b>）と、行ったり来たりしません。</small>`
@@ -132,7 +130,7 @@ export class RulePanel {
       + '<button data-ra="bad" title="上げる線と下げる線が同じで、待ち時間もない ON/OFF">悪い例</button></div>'
       + `<small class="rn">ひな形：適正帯の内側 2 割の線で上げ下げし、60 分待つ。悪い例：線が帯の真ん中で待ち時間なし（入れすぎて行き過ぎ、pH が上下に振れ続ける）。行は ${RULE_LIMIT} 本まで、上から順に別々に動きます。</small>`
       + `<small class="rn" id="rus"></small>`
-      + '<small class="rn">壁のモニタと、タブレットの「📈 推移」・栽培槽の詳細の「直近24時間」で、センサの読み・しきい値（破線）・自動の操作の印を見られます。</small>'
+      + '<small class="rn">壁のモニタと、「記録」の推移・操作盤を引き出した詳細の「24時間」で、センサの読み・しきい値（破線）・自動の操作の印を見られます。</small>'
       + '</div>';
     this.refresh();
   }
@@ -163,7 +161,6 @@ export class RulePanel {
 
   private action(a: string, idx?: string): void {
     const crop = this.host.sim().crop.id, rules = this.set.rules;
-    if (a === 'close') { this.close(); return; }
     if (a === 'on' || a === 'off') this.set.on = a === 'on';
     else if (a === 'add' && rules.length < RULE_LIMIT) {
       // 新しい行はひな形の1行目（EC が低ければ肥料）から。待ち時間は 60 分

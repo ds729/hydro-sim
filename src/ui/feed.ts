@@ -1,4 +1,4 @@
-// 記録の新しい分を、吹き出し（観察メモ・取引の申し出）と流れて消える通知（操作・朝の記録など）に振り分ける（v1.2 区切り5）。
+// 記録の新しい分を、吹き出し（観察メモ・取引の申し出）と通知（操作など）に振り分ける（v1.2 区切り5）。朝の記録は日誌にだけ残す。
 // 停電・ポンプの停止は警報（alarm.ts）が設備の状態から出すので、ここでは扱わない。月の締めは帳簿を開く（farm.ts）。
 // DOM なし（吹き出し・通知は受け口 FeedSinks に渡す）。Vitest で振り分けを検査する
 
@@ -23,7 +23,7 @@ export type Route = 'memo' | 'offer' | 'notice' | null;
 export function growRoute(e: SimEvent): Route {
   switch (e.kind) {
     case 'advice': case 'hypoxia': return 'memo';
-    case 'command': case 'morning': case 'powerBack': return 'notice';
+    case 'command': case 'powerBack': return 'notice';
     default: return null;
   }
 }
@@ -88,14 +88,14 @@ export class Feed {
       const r = growRoute(e);
       if (r === 'memo' && (e.kind === 'advice' || e.kind === 'hypoxia')) {
         const html = e.kind === 'advice' ? adviceHtml(e, cropSpec(s)) : hypoxiaHtml(e);
-        this.memo(e, `memo:${e.hour}:${memoKind(e)}`, '📖 栽培日誌', html, '📱 タブレットの日誌でいつでも読み返せる');
+        this.memo(e, `memo:${e.hour}:${memoKind(e)}`, '栽培日誌', html, '「記録」でいつでも読み返せる');
       } else if (r === 'notice' && e.kind !== 'advice' && e.kind !== 'hypoxia') {
         if (e.kind === 'command' && e.auto) {
           // 自動の操作は続けて起きたら1つにまとめて数える
           this.sinks.notice('⚙', `自動（行${(e.rule ?? 0) + 1}）：${commandText(e.command)}`, { cls: 'u', merge: 'auto' });
         } else {
           const [cls, icon] = eventStyle(e), text = eventText(e);
-          this.sinks.notice(icon, text.replace(/^朝の記録：/, '朝の記録　'), { cls, merge: text });
+          this.sinks.notice(icon, text, { cls, merge: text });
         }
       }
     }
@@ -110,13 +110,13 @@ export class Feed {
       if (!row) continue;
       if (r === 'memo') {
         // 同じ時刻の同じ種類（棚の苗がまとめて枯れたなど）は1つの吹き出しに
-        this.memo(e, `fmemo:${e.hour}:${memoKind(e)}`, '📒 経営の記録', `<b>${row.text}</b>${row.memo ?? ''}`, '📱 タブレットの経営（記録）でいつでも読み返せる');
+        this.memo(e, `fmemo:${e.hour}:${memoKind(e)}`, '経営の記録', `<b>${row.text}</b>${row.memo ?? ''}`, '「帳簿」の記録でいつでも読み返せる');
       } else if (r === 'offer' && e.kind === 'offer') {
         const offer = e.offer;
         this.sinks.bubble({
-          key: `offer:${offer}`, speaker: '📠 ファクス', tone: 'offer', prio: 15, pause: 'stop',
+          key: `offer:${offer}`, speaker: 'ファクス', tone: 'offer', prio: 15, pause: 'stop',
           pages: [`<b>${row.text}</b>${row.memo ?? ''}<div class="g"><button data-ans="accept" class="on">受ける</button><button data-ans="decline">断る</button></div>`
-            + '<small class="gj">「わかった」で閉じると、あとでタブレットの経営（契約）から答えられる。</small>'],
+            + '<small class="gj">「わかった」で閉じると、あとで「帳簿」の契約から答えられる。</small>'],
           on: b => { if (b.dataset.ans) send({ type: b.dataset.ans === 'accept' ? 'accept' : 'decline', offer }); },
         });
       } else {

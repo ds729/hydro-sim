@@ -1,5 +1,5 @@
-// 経営モードの画面：左上に時計と現金のピル・選んだ棚の丸メーター（計器の読み）・棚カード（棚の切り替え・トレイ8枚・選んだトレイの操作）、
-// タブレットの経営に今月の損益・在庫・契約・記録、
+// 経営モードの画面：左上に時計と現金・棚カード（棚の切り替え・トレイ8枚・選んだトレイの操作）、
+// 操作盤に選んだ棚のメーター（計器の読み）、記録のタブの経営に今月の損益・在庫・契約・記録、
 // 帳簿（設備・月次損益・1トレイの見込み）は図鑑と同じ重ねた窓に出す。文言はここで作り、sim はイベントと数値だけを出す
 
 import {
@@ -7,9 +7,10 @@ import {
   type Band, type Contract, type EquipmentId, type Factor, type FarmCommand, type FarmState, type Ledger,
   type SimState, type Tray,
 } from '../sim';
-import { meters, numBox, setClock } from './meters';
+import { icon } from './icons';
+import { meters, setClock } from './meters';
 import { WD, cropName, logHtml, signed, when, yen } from './farmlog';
-import { appOpen, closeTablet, showApp } from './tablet';
+import { appOpen, closePage, showApp } from './pages';
 
 const $ = (id: string) => document.getElementById(id)!;
 const B = BUSINESS;
@@ -96,7 +97,6 @@ export class FarmPanel {
       const e = B.equipment[d.buy as EquipmentId];
       if (confirm(`${e.name}を ${yen(e.price)} で買いますか？`)) this.send({ type: 'buy', item: d.buy as EquipmentId });
     } else if (d.tab) this.openBook(d.tab as BookTab);
-    else if (d.close) this.closeBook();
     this.update();
   }
 
@@ -105,7 +105,7 @@ export class FarmPanel {
     const f = this.f;
     if (this.rack >= f.racks.length) this.rack = 0;
     const d = farmDay(f), h = f.hour % 24;
-    setClock($('fd'), `Day ${numBox(d)}（${WD[(d - 1) % 7]}）${numBox(h)}時 ${!powered(f.facility) ? '⚡' : isLit(f.hour) ? '💡' : '🌙'}`);
+    setClock($('fd'), `${d}日目（${WD[(d - 1) % 7]}）${h}時${icon(!powered(f.facility) ? 'bolt' : isLit(f.hour) ? 'sun' : 'moon', 20)}`);
     $('fmo').textContent = `${f.ledger.month}か月目`;
     $('fcash').textContent = yen(f.cash);
     this.racks();
@@ -239,14 +239,13 @@ export class FarmPanel {
 
   closeBook(): void {
     this.bookTab = null;
-    if (appOpen('book')) closeTablet();
+    if (appOpen('book')) closePage();
   }
 
   private book() {
     const tab = this.bookTab!, T: [BookTab, string][] = [['pl', '月次損益'], ['est', '見込み'], ['equip', '設備']];
     const body = tab === 'pl' ? plHtml(this.f) : tab === 'est' ? estHtml(this.f) : equipHtml(this.f);
-    setHtml($('bp'), `<div class="zh"><h2>帳簿</h2><button data-close="1" aria-label="閉じる">✕</button></div>`
-      + `<div class="g3">${T.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>`
+    setHtml($('bp'), `<div class="g3">${T.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>`
       + `<div class="zl">${body}</div><small class="zn">※簡略化したモデルです。販売の単価・需要・契約の量は推定かゲーム都合の値です（📗 図鑑の「資材・費用」の札）。</small>`);
   }
 

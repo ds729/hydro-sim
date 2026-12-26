@@ -2,6 +2,7 @@
 // （ページに数値を書き写すと、ゲームの数値を直したときにずれるため）
 
 import { BUSINESS, CROPS, SCENARIOS, SUPPLIES } from '../src/sim';
+import { icon } from '../src/ui/icons';
 import { TOOLS } from '../src/ui/tools';
 import { SYMPTOMS } from '../src/ui/symptoms';
 import pkg from '../package.json';
@@ -21,7 +22,7 @@ $('crops').innerHTML = '<tr><th>作物</th><th>日数</th><th>EC の適正</th><
 $('tools').innerHTML = '<tr><th>キー</th><th>道具</th><th>効き目</th><th>値段</th></tr>'
   + TOOLS.map(t => {
     const p = t.command.type === 'dose' ? SUPPLIES[t.command.supply].pricePerUnit * t.command.amount : SUPPLIES.solution.pricePerUnit;
-    return `<tr><td><kbd>${t.key}</kbd></td><td>${t.icon} ${t.label}</td><td>${t.title}</td><td>${p ? yen(p) : '無料'}</td></tr>`;
+    return `<tr><td><kbd>${t.key}</kbd></td><td>${icon(t.icon, 20)}${t.label}</td><td>${t.title}</td><td>${p ? yen(p) : '無料'}</td></tr>`;
   }).join('');
 
 $('symptomTable').innerHTML = '<tr><th>状態</th><th>見た目</th><th>よくある原因</th><th>対処</th></tr>'
