@@ -11,7 +11,7 @@ const OUT = process.argv[2]; mkdirSync(OUT, { recursive: true });
 const URL_ = process.env.URL || 'http://127.0.0.1:8123/hydro-sim/';
 const PORT = 9333;
 const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-  '--headless=new', `--remote-debugging-port=${PORT}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  '--headless=new', `--remote-debugging-port=${PORT}`, '--use-angle=metal',
   `--user-data-dir=${mkdtempSync(join(tmpdir(), 'cdp-'))}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
 // timeout などで止められても Chrome を残さない（残るとポート 9333 がふさがり、次の実行が ws.onopen で落ちる）
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { chrome.kill(); process.exit(1); });
@@ -48,7 +48,7 @@ for (const [w, h, dpr, mobile] of sizes) {
     const s = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(join(OUT, `${w}x${h}_${c}.png`), Buffer.from(s.result.data, 'base64'));
   }
-  logs.push(`${w}x${h}: ` + JSON.stringify(await ev(`(()=>{const r=id=>{const b=document.getElementById(id).getBoundingClientRect();return [b.left|0,b.top|0,b.right|0,b.bottom|0]};return {hud:r('hud'),tr:r('tr'),tablet:r('tbp'),bar:r('bar'),sw:document.documentElement.scrollWidth}})()`)));
+  logs.push(`${w}x${h}: ` + JSON.stringify(await ev(`(()=>{const r=id=>{const b=document.getElementById(id).getBoundingClientRect();return [b.left|0,b.top|0,b.right|0,b.bottom|0]};return {hud:r('hud'),fab:r('fab'),bar:r('bar'),tabs:r('tabs'),sw:document.documentElement.scrollWidth}})()`)));
 }
 console.log(logs.join('\n'));
 ws.close(); chrome.kill();
