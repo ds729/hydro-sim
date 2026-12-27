@@ -10,6 +10,7 @@ import { modelStatus } from './render/models';
 import { View, type Quality } from './render/view';
 import { Hud } from './ui/hud';
 import { resultMsg, shortName } from './ui/result';
+import { mountLook, type Look } from './ui/look';
 import { mountQuality } from './ui/quality';
 import { mountTools } from './ui/tools';
 import { QuizPanel } from './ui/quiz';
@@ -497,6 +498,7 @@ registerApps([
 $('rub').onclick = () => rules.open();
 const setToolScale = mountTools($('tls'), send);
 mountQuality($('qa'), q => view.setQuality(q));
+const setLook = mountLook($('lk'));
 
 // 初めて開いたとき（課題の記録がなく、案内を見ていない）は案内つきの課題から始める
 let guided = false;
@@ -667,6 +669,8 @@ Object.assign(window, {
     get fps() { return fps; },
     /** 画質を変える（例 hydro.quality({shadows:false,dpr:1})）。ボタンの表示と保存値は変えない */
     quality(q: Quality) { view.setQuality(q); },
+    /** 見た目を変える：'light'＝明るい計器、'panel'＝制御盤 */
+    look(v: Look) { setLook(v); },
     /** 描画の調整用（露出・ライトの強度などをコンソールから試す） */
     view,
     /** .glb の読み込み状態（'ok' / 'error: <URL>'） */

@@ -194,6 +194,24 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 .nt{box-sizing:border-box;max-width:100%;padding:8px 14px;border-radius:14px;background:color-mix(in srgb,var(--fg) 88%,transparent);color:var(--pn);font-size:14px;line-height:1.4;animation:rise .2s var(--ease)}.nt em{font-style:normal;font-weight:700}.nt.ng{background:var(--ngt);color:var(--on)}
 .nt-out{animation:ntout .25s ease-in forwards}@keyframes ntout{to{opacity:0}}
 
+/* ---- 見た目「制御盤」（look.ts）：操作盤・タブ・丸いボタンだけを濃い色に。左上・吹き出し・ページは端末の昼夜のまま */
+[data-look="panel"] :is(#bar,#tabs,#fab){
+  --pn:#26302f;--bt:#36423f;--bth:#43504d;--fg:#eef3ec;--mu:#a6b6ae;--ln:#3d4a48;
+  --ac:#6fe0a0;--on:#0f2118;--ok:#4fc487;--wa:#ffc04d;--ng:#ef7f69;--okt:#7fe3ac;--wat:#ffc04d;--ngt:#ff9a86;--au:#8fbcf5;
+  --tk:#3d4947;--tw:#6e5c2e;--tg:#3f9468;--sh:rgba(0,0,0,.34);
+  --t-fertilizer:#c27f18;--t-water:#2489aa;--t-phDown:#cd4d64;--t-phUp:#4a6cc8;--t-solution:#6b7b5b;
+  color:var(--fg);color-scheme:dark}
+[data-look="panel"] #bar{border-radius:20px 20px 0 0;border-top:3px solid #465553}
+/* メーターは黒い表示窓 */
+[data-look="panel"] #mt{--pn:#141b1b;background:var(--pn);border-radius:12px;padding:2px 4px}
+[data-look="panel"] .ml b{font:600 19px/1.35 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.03em}[data-look="panel"] .mt:not(.wa,.ng) .ml b{color:#7df0ae}
+[data-look="panel"] #dti{padding-top:8px}[data-look="panel"] #tls{padding-top:10px}
+/* 道具は色付きの押しボタン（押すと沈む） */
+[data-look="panel"] #tls .tl b{border-radius:16px;color:#fff;background:var(--tc);box-shadow:inset 0 -4px 0 rgba(0,0,0,.24)}
+[data-look="panel"] #tls .tl:active b{box-shadow:inset 0 3px 0 rgba(0,0,0,.24)}
+[data-look="panel"] #bar .seg button.on{background:#4a5956!important}
+[data-look="panel"] #tabs{border-top-color:#465553}
+
 /* ---- スマホ縦：左上は横いっぱい。経営の棚カードは高さを抑える */
 @media(max-width:720px){#hud{right:18px;width:auto}#app.fm #hud{max-height:52%;overflow-y:auto}}
 /* ---- 横向きスマホ：操作盤とタブを右の縦の帯にして、3D に高さを残す（main.ts の LAND と同じ条件） */
@@ -203,7 +221,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #bar{left:auto;right:0;transform:none;top:0;display:flex;flex-direction:column;justify-content:flex-end;width:calc(var(--cw) + env(safe-area-inset-right,0px));padding-right:calc(14px + env(safe-area-inset-right,0px));border-radius:0;box-shadow:-6px 0 24px var(--sh)}
   #tabs{left:auto;width:calc(var(--cw) + env(safe-area-inset-right,0px));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) 0}
   #bar::after{content:'';position:absolute;inset:100% 0 auto;height:var(--tab);background:var(--pn);z-index:-1}
-  #bar>*{flex:none}#grb{height:22px}
+  #bar>*{flex:none}#grb{height:22px}[data-look="panel"] #bar{border-radius:0;border-top:0;border-left:3px solid #465553}
   .tl b{width:50px;height:50px;border-radius:17px}.tl span{letter-spacing:-.08em}
   #pg{right:calc(var(--cw) + env(safe-area-inset-right,0px));bottom:calc(-1*env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px)}#pgh h1{font-size:22px}
 }

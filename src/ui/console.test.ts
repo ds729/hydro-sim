@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyCommand, createSim, cropSpec, startOutage, tick } from '../sim';
 import { CameraRig } from '../render/camera';
 import { leftText, tipOf } from './hud';
+import { parseLook } from './look';
 import { bandState, bandTrack, pct } from './meters';
 import { settle } from './sheet';
 import { toggled } from './speed';
@@ -20,6 +21,10 @@ describe('操作盤（v1.4）', () => {
   it('速度：押すと止まり、もう一度で前の速さに戻る', () => {
     expect(toggled(16, 16)).toBe(0);
     expect(toggled(0, 16)).toBe(16);
+  });
+
+  it('見た目：知らない保存値は明るい計器に戻す', () => {
+    expect([null, 'light', 'panel', 'x'].map(parseLook)).toEqual(['light', 'light', 'panel', 'light']);
   });
 
   it('引き出し：速く弾いたらその向き、ゆっくりなら半分を越えたかで決める', () => {
