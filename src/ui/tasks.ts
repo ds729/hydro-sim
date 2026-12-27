@@ -7,6 +7,7 @@ import { qualityText, yen } from './records';
 import { shortName } from './result';
 import { readStore, writeStore } from './store';
 import { closePage, showApp } from './pages';
+import { lead, listHtml } from './rows';
 
 const KEY = 'hydro-sim.tasks';
 const $ = (id: string) => document.getElementById(id)!;
@@ -61,7 +62,7 @@ export function bestText(id: string, score: number): string {
   return m === 'quiz' ? `${score} 問正解` : `利益 ${yen(score)}`;
 }
 
-export const MODE: Record<Scenario['mode'], string> = { grow: '🌱 栽培', quiz: '🔍 症状診断', farm: '📒 経営' };
+export const MODE: Record<Scenario['mode'], string> = { grow: '栽培', quiz: '症状診断', farm: '経営' };
 
 /** 条件の文と今の値 */
 function checkText(c: GoalCheck): [string, string] {
@@ -122,17 +123,33 @@ export function verdictMsg(sc: Scenario, v: Verdict, onAction: (a: string) => vo
   };
 }
 
+/** 種類・作物・案内や自動制御の有無 */
+function metaText(sc: Scenario): string {
+  return [MODE[sc.mode], ...(sc.crop ? [shortName(CROPS[sc.crop].name)] : []), ...(sc.guide ? ['案内つき'] : []), ...(sc.rules ? ['自動制御'] : [])].join('・');
+}
+
+/** 上に大きく出す課題：挑戦中の課題、なければまだ達成していない最初の課題。全部達成していればなし */
+export function nextTask(recs: Record<string, TaskRecord>, current: string | null): Scenario | undefined {
+  return SCENARIOS.find(s => s.id === current) ?? SCENARIOS.find(s => !recs[s.id]?.cleared);
+}
+
 /** 課題の一覧を開く。onStart に課題の id を渡す */
 export function openTasks(onStart: (id: string) => void, current: string | null): void {
-  const done = SCENARIOS.filter(s => records[s.id]?.cleared).length;
+  const done = SCENARIOS.filter(s => records[s.id]?.cleared).length, next = nextTask(records, current);
+  const best = (id: string) => { const b = records[id]?.best; return b === null || b === undefined ? '' : `<p class="mu">自己ベスト ${bestText(id, b)}</p>`; };
+  const num = (sc: Scenario) => SCENARIOS.indexOf(sc) + 1;
   $('tsp').innerHTML = '<div class="zl">'
-    + SCENARIOS.map((sc, i) => {
-      const r = records[sc.id], crop = sc.crop ? `・${shortName(CROPS[sc.crop].name)}` : '';
-      const best = r?.best !== null && r?.best !== undefined ? `<br>🏆 自己ベスト ${bestText(sc.id, r.best)}` : '';
-      return `<div class="ze${r?.cleared ? '' : ' un'}"><b>${i + 1}. ${sc.title}</b>${r?.cleared ? '<em class="zb">✓ 達成</em>' : ''}`
-        + `<small>${MODE[sc.mode]}${crop}${sc.guide ? '・案内つき' : ''}${sc.rules ? '・⚙ 自動制御' : ''}${best}</small><p>${sc.brief}</p>`
-        + `<button data-id="${sc.id}">${sc.id === current ? 'はじめから' : '挑戦する'}</button></div>`;
-    }).join('') + '</div><small class="zn">課題の途中で別のモード・作物に変えると、課題をやめて元の続きに戻ります。</small>';
+    + (next ? `<h3>${next.id === current ? '挑戦中' : '次の課題'}</h3><div class="card nx"><b>${num(next)}. ${next.title}</b><small>${metaText(next)}</small><p>${next.brief}</p>${best(next.id)}`
+      + `<button class="on wd" data-id="${next.id}">${next.id === current ? 'はじめからやり直す' : '挑戦する'}</button></div>` : '<div class="card nx"><b>すべて達成しました</b><p>もう一度挑戦して、自己ベストを更新できます。</p></div>')
+    + `<h3>${next ? 'ほかの課題' : '課題'}</h3>`
+    + listHtml('tasks', SCENARIOS.filter(sc => sc !== next).map(sc => {
+      const ok = !!records[sc.id]?.cleared;
+      return {
+        lead: ok ? lead('check', 'var(--okt)') : `<i class="ld">${num(sc)}</i>`, title: sc.title, sub: metaText(sc), mark: ok ? '達成' : '',
+        body: `<p>${sc.brief}</p>${best(sc.id)}<button class="wd" data-id="${sc.id}">${ok ? 'もう一度挑戦する' : '挑戦する'}</button>`,
+      };
+    }))
+    + '<small class="zn">課題の途中で別のモード・作物に変えると、課題をやめて元の続きに戻ります。</small></div>';
   showApp('tasks', `課題 ${done}/${SCENARIOS.length}`);
   for (const b of $('tsp').querySelectorAll<HTMLButtonElement>('button[data-id]')) b.onclick = () => { closePage(); onStart(b.dataset.id!); };
 }

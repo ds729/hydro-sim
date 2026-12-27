@@ -72,7 +72,7 @@
   },
   "supplies": [
     {
-      "id": "fertilizer", "icon": "🧴",
+      "id": "fertilizer", "icon": "flask",
       "note": "濃い液体肥料。入れると養液の肥料分（EC）が上がる。作物は肥料分より水を多く吸うので、足しすぎると後で濃くなりやすい。",
       "values": [
         { "label": "価格", "value": "{price}", "s": "estimate", "refs": ["R"], "note": "液肥を薄めた養液 1L ≒ 4円から換算" },
@@ -80,14 +80,14 @@
       ]
     },
     {
-      "id": "water", "icon": "💧",
+      "id": "water", "icon": "drop",
       "note": "水道水。減った液量を戻し、濃くなった養液を薄める。",
       "values": [
         { "label": "価格", "value": "0円（水道代は数えない）", "s": "game" }
       ]
     },
     {
-      "id": "phDown", "icon": "⬇️",
+      "id": "phDown", "icon": "down",
       "note": "酸の調整剤。pH を下げる。根の活動で pH は少しずつ上がるので、いちばんよく使う。",
       "values": [
         { "label": "価格", "value": "{price}", "s": "unverified" },
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "id": "phUp", "icon": "⬆️",
+      "id": "phUp", "icon": "up",
       "note": "アルカリの調整剤。pH を上げる。下げすぎたときに戻す。",
       "values": [
         { "label": "価格", "value": "{price}", "s": "unverified" },
@@ -103,7 +103,7 @@
       ]
     },
     {
-      "id": "solution", "icon": "🔄",
+      "id": "solution", "icon": "swap",
       "note": "養液を捨てて、新しい養液（EC 1.2・pH 6.0・2L）に入れ替える。何がずれたか分からないときの立て直しに使える。",
       "values": [
         { "label": "価格", "value": "{price}", "s": "estimate", "refs": ["R"], "note": "肥料の価格から計算" },
@@ -122,20 +122,20 @@
     { "label": "契約の量・申し出", "value": "取引先1件 週 100〜1,000g", "s": "game" }
   ],
   "equipment": [
-    { "id": "bed", "icon": "🪴", "name": "栽培槽とトレイ", "note": "養液を張った槽にトレイを浮かべ、根を養液に浸して育てる（湛液式）。トレイ1枚は経営モードの1トレイと同じ。",
+    { "id": "bed", "icon": "sprout", "name": "栽培槽とトレイ", "note": "養液を張った槽にトレイを浮かべ、根を養液に浸して育てる（湛液式）。トレイ1枚は経営モードの1トレイと同じ。",
       "values": [{ "label": "養液", "value": "既定 2L（容量 3L）", "s": "game" }] },
-    { "id": "pump", "icon": "⚙️", "name": "給液ポンプ", "note": "養液を循環させて、根に要る酸素を溶かし込む。止まると養液の酸素が少しずつ減る。",
+    { "id": "pump", "icon": "pump", "name": "給液ポンプ", "note": "養液を循環させて、根に要る酸素を溶かし込む。止まると養液の酸素が少しずつ減る。",
       "values": [{ "label": "酸素の減り方", "value": "一晩は持ち、1日で根が傷み始める", "s": "game" }] },
-    { "id": "led", "icon": "💡", "name": "LED 照明", "note": "決まった時刻に点け消しする。夜は葉の気孔が閉じ、根の吸水がゆっくりになる。",
+    { "id": "led", "icon": "bulb", "name": "LED 照明", "note": "決まった時刻に点け消しする。夜は葉の気孔が閉じ、根の吸水がゆっくりになる。",
       "values": [{ "label": "点灯", "value": "{lightHours}", "s": "unverified" }, { "label": "夜の根の活動", "value": "{darkRatio}", "s": "unverified" }] },
-    { "id": "sensor", "icon": "📟", "name": "センサ・制御盤・モニタ", "note": "EC・pH・液量を測って制御盤とモニタに出す。経営モードはペン型の計器で、朝と測ったときだけ読める（連続測定センサを買うと毎時）。",
+    { "id": "sensor", "icon": "gauge", "name": "センサ・制御盤・モニタ", "note": "EC・pH・液量を測って制御盤とモニタに出す。経営モードはペン型の計器で、朝と測ったときだけ読める（連続測定センサを買うと毎時）。",
       "values": [] },
-    { "id": "tank", "icon": "🛢️", "name": "養液タンク", "note": "養液を溜めてポンプで栽培槽に送る。資材はタンクの点検口から入れる。入れた資材はポンプの流れで少しずつ混ざり、栽培槽に届くまで時間がかかる。",
+    { "id": "tank", "icon": "tank", "name": "養液タンク", "note": "養液を溜めてポンプで栽培槽に送る。資材はタンクの点検口から入れる。入れた資材はポンプの流れで少しずつ混ざり、栽培槽に届くまで時間がかかる。",
       "values": [
         { "label": "混ざるまで（時定数）", "value": "{mixTau}", "s": "game" },
         { "label": "ポンプが止まると", "value": "{mixTauStopped}", "s": "game" }
       ] },
-    { "id": "control", "icon": "🤖", "name": "自動制御（ルール）", "note": "制御盤がセンサの読みを見て、「EC が 1.04 より低ければ肥料を 10mL 入れ、60 分待つ」のような行（ルール）を上から順に実行する（「その他」の自動制御）。行は 6 本まで。比べるのは本当の値ではなくセンサの読みで、入れた資材は遅れて混ざるので、決めた線ちょうどには止まらない。停電中は制御盤も止まる。",
+    { "id": "control", "icon": "sliders", "name": "自動制御（ルール）", "note": "制御盤がセンサの読みを見て、「EC が 1.04 より低ければ肥料を 10mL 入れ、60 分待つ」のような行（ルール）を上から順に実行する（「その他」の自動制御）。行は 6 本まで。比べるのは本当の値ではなくセンサの読みで、入れた資材は遅れて混ざるので、決めた線ちょうどには止まらない。停電中は制御盤も止まる。",
       "fix": "待ち時間：入れた分が混ざって読みに出るまで（センサの更新＋混ざる時間）待たないと、同じ判定で入れ続けて行き過ぎる。不感帯：上げる線と下げる線の間をあけないと、上げては下げるを繰り返す（ハンチング）。資材：線を帯の端に寄せるほど入れる回数は減るが、外れたときの余裕も減る。",
       "values": [
         { "label": "センサの更新", "value": "{sensorInterval}", "s": "game", "note": "実際の計器はもっと頻繁に読めるが、行き過ぎが見えるように長めにした" },
@@ -144,33 +144,33 @@
       ] }
   ],
   "equipmentBusiness": {
-    "rack": { "icon": "🗄️", "price": "estimate", "effect": "game" },
-    "autoWater": { "icon": "🚰", "price": "game", "effect": "game" },
-    "autoPh": { "icon": "🧪", "price": "estimate", "effect": "game" },
-    "probe": { "icon": "📈", "price": "estimate", "effect": "game" },
-    "fridge": { "icon": "🧊", "price": "game", "effect": "estimate" },
-    "led": { "icon": "🔆", "price": "game", "effect": "game" },
-    "ups": { "icon": "🔋", "price": "game", "effect": "game" },
-    "sparePump": { "icon": "🔧", "price": "game", "effect": "game" }
+    "rack": { "icon": "shelf", "price": "estimate", "effect": "game" },
+    "autoWater": { "icon": "drop", "price": "game", "effect": "game" },
+    "autoPh": { "icon": "flask", "price": "estimate", "effect": "game" },
+    "probe": { "icon": "chart", "price": "estimate", "effect": "game" },
+    "fridge": { "icon": "snow", "price": "game", "effect": "estimate" },
+    "led": { "icon": "bulb", "price": "game", "effect": "game" },
+    "ups": { "icon": "battery", "price": "game", "effect": "game" },
+    "sparePump": { "icon": "wrench", "price": "game", "effect": "game" }
   },
   "events": [
-    { "id": "night", "icon": "🌙", "name": "昼と夜",
+    { "id": "night", "icon": "moon", "name": "昼と夜",
       "note": "照明は朝 6時に点き、夜 22時に消える。夜は根の活動が落ち、液の減りと pH の上がり方がゆっくりになる（1日の合計と育つ日数は変わらない）。",
       "fix": "夜のうちは値があまり動かない。朝に測って直す、の段取りで間に合う。",
       "values": [{ "label": "点灯", "value": "{lightHours}", "s": "unverified" }] },
-    { "id": "outage", "icon": "⚡", "name": "停電",
+    { "id": "outage", "icon": "bolt", "name": "停電",
       "note": "照明とポンプが止まる。ポンプが止まると養液の酸素が減っていく。数時間なら根は持つ。",
       "fix": "待つしかない。経営モードでは非常用電源でポンプだけ動かし続けられる。",
       "values": [{ "label": "起きる頻度", "value": "{outage}", "s": "game", "note": "実際の停電はずっと少ない" }] },
-    { "id": "pumpStop", "icon": "🛑", "name": "ポンプの停止",
+    { "id": "pumpStop", "icon": "stop", "name": "ポンプの停止",
       "note": "ポンプが詰まって止まる。運転ランプが赤く点滅し、モニタに警報が出る。放っておくと根が酸欠で茶色になる。",
       "fix": "警報の「🔧 直す」で掃除して動かし直す。経営モードでは予備ポンプがすぐ切り替わる（掃除の作業時間はかかる）。",
       "values": [{ "label": "起きる頻度", "value": "{pump}", "s": "game" }] },
-    { "id": "offer", "icon": "📨", "name": "取引の申し出（経営）",
+    { "id": "offer", "icon": "mail", "name": "取引の申し出（経営）",
       "note": "納品を続けて評判が上がると、新しいお店から契約の申し出が来る。量の多い申し出は、棚を増やさないと回らない。",
       "fix": "「帳簿」の契約で受けるか断る。受けてから最初の納品まで 7日。",
       "values": [{ "label": "評判", "value": "納品 +1・欠品 −2・解約 −4", "s": "game" }] },
-    { "id": "miss", "icon": "📦", "name": "欠品と解約（経営）",
+    { "id": "miss", "icon": "box", "name": "欠品と解約（経営）",
       "note": "納品の日に約束の量を出せないと欠品。欠品が重なると契約を切られ、評判も下がる。記録に欠品の原因（収穫していない・播くのが遅い など）が出る。",
       "fix": "納品の曜日から逆算して播く。作物の日数と日持ち（冷蔵庫なしで 3日）を見て、ずらして播く。",
       "values": [{ "label": "解約まで", "value": "1割を超える欠品が 2回", "s": "game" }] }

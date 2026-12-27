@@ -4,9 +4,11 @@
 import zukanJson from '../data/zukan.json';
 import { BUSINESS, CROPS, FACILITY, SCENARIOS, SUPPLIES, type EquipmentId, type Factor, type SupplyId } from '../sim';
 import { clearBests, getBests, qualityText, yen } from './records';
+import type { IconName } from './icons';
+import { lead, listHtml, type Row } from './rows';
 import { shortName } from './result';
 import { readStore, writeStore } from './store';
-import { SYMPTOMS } from './symptoms';
+import { SYMPTOMS, symptomDot } from './symptoms';
 import { bestText, clearTasks, MODE, taskRecord } from './tasks';
 import { showApp } from './pages';
 
@@ -14,7 +16,7 @@ import { showApp } from './pages';
 export type SourceStatus = 'checked' | 'estimate' | 'unverified' | 'game';
 export interface SourceNote { s: SourceStatus; refs?: string[]; note?: string }
 interface Value extends SourceNote { label: string; value: string }
-interface Entry { id: string; icon: string; name?: string; note: string; fix?: string; values: Value[] }
+interface Entry { id: string; icon: IconName; name?: string; note: string; fix?: string; values: Value[] }
 type CropKey = 'days' | 'ec' | 'ph' | 'water' | 'yield' | 'price' | 'seed';
 
 export interface ZukanData {
@@ -25,7 +27,7 @@ export interface ZukanData {
   supplies: (Entry & { id: SupplyId })[];
   costs: Value[];
   equipment: Entry[];
-  equipmentBusiness: Record<EquipmentId, { icon: string; price: SourceStatus; effect: SourceStatus }>;
+  equipmentBusiness: Record<EquipmentId, { icon: IconName; price: SourceStatus; effect: SourceStatus }>;
   events: Entry[];
 }
 export const ZUKAN = zukanJson as unknown as ZukanData;
@@ -35,7 +37,7 @@ export type Tab = 'crops' | 'symptoms' | 'supplies' | 'equipment' | 'events' | '
 /** 見た記録を残すタブ（設備は経営モードで買ったもの、イベントは起きたもの） */
 type SeenTab = Exclude<Tab, 'records'>;
 const SEEN_TABS: SeenTab[] = ['crops', 'symptoms', 'supplies', 'equipment', 'events'];
-const TABS: [Tab, string][] = [['crops', '作物'], ['symptoms', '症状'], ['supplies', '資材・費用'], ['equipment', '設備'], ['events', 'イベント'], ['records', '🏆 記録']];
+const TABS: [Tab, string][] = [['crops', '作物'], ['symptoms', '症状'], ['supplies', '資材・費用'], ['equipment', '設備'], ['events', 'イベント'], ['records', '自己ベスト']];
 const $ = (id: string) => document.getElementById(id)!;
 
 /** 帯の表示 [要因, 表示名, 単位] */
@@ -78,7 +80,7 @@ export function markSeenFromLog(entries: readonly { kind: string; [k: string]: u
 
 /** 出典の番号の表示（R は経営の数値の調査） */
 const refLabel = (r: string) => (r === 'R' ? '[調査]' : `[${r}]`);
-/** 今描いているタブで使った出典（タブの下に一覧を出す） */
+/** 今描いている項目で使った出典（項目の終わりに一覧を出す） */
 const used = new Set<string>();
 
 /** 出典の状態の小さな札と出典の番号 */
@@ -87,8 +89,11 @@ function chip(n: SourceNote): string {
   return `<i class="sx ${n.s}" title="${ZUKAN.status[n.s].desc}">${ZUKAN.status[n.s].label}</i>${(n.refs ?? []).map(refLabel).join('')}`;
 }
 
-/** 「名前 値 [状態]」の1行 */
-const valueLine = (label: string, value: string, n: SourceNote) => `<span class="zv">${label} ${value} ${chip(n)}${n.note ? `<small>（${n.note}）</small>` : ''}</span>`;
+/** 数値の表の1行：名前・値・札（と補足） */
+const valueLine = (label: string, value: string, n: SourceNote) => `<div><span>${label}</span><b>${value}</b><span>${chip(n)}</span>${n.note ? `<small>${n.note}</small>` : ''}</div>`;
+const table = (rows: string) => (rows ? `<div class="vt">${rows}</div>` : '');
+/** 「見た目」「対処」などの見出し付きの1段落 */
+const para = (label: string, text: string) => `<div class="jw"><i>${label}</i>${text}</div>`;
 
 /** 値の文字列の {名前} を、データから作った値に置き換える（数値を2か所に持たない） */
 export function fill(text: string, id?: string): string {
@@ -116,50 +121,55 @@ export function fill(text: string, id?: string): string {
 }
 
 const values = (e: { id?: string; values: Value[] }) => e.values.map(v => valueLine(v.label, fill(v.value, e.id), v)).join('');
-const badge = (on: boolean, text: string) => (on && text ? `<em class="zb">✓ ${text}</em>` : '');
-const entry = (on: boolean, head: string, mark: string, body: string) => `<div class="ze${on ? '' : ' un'}"><b>${head}</b>${badge(on, mark)}${body}</div>`;
+
+/** 1項目。中身を作る間に使った出典を、終わりに並べる */
+function entry(on: boolean, r: Omit<Row, 'body' | 'dim'>, body: () => string): Row {
+  used.clear();
+  const html = body(), refs = [...used].sort((a, b) => (a === 'R' ? 1 : b === 'R' ? -1 : +a - +b));
+  return { ...r, mark: on ? r.mark : '', dim: !on, body: html + (refs.length ? `<div class="rf"><b>出典</b>${refs.map(x => `<br>${refLabel(x)} ${ZUKAN.refs[x]}`).join('')}</div>` : '') };
+}
 
 // ---- タブの中身 ----
 
 function cropHtml(): string {
-  return Object.entries(CROPS).map(([id, c]) => {
+  return listHtml('zk', Object.entries(CROPS).map(([id, c]) => {
     const z = ZUKAN.crops[id], b = BUSINESS.crops[id];
-    const bands = BANDS.map(([k, label, unit]) => valueLine(`${label} 適正`, `${c.bands[k][1].toFixed(1)}〜${c.bands[k][2].toFixed(1)}${unit}`, z[k === 'water' ? 'water' : k])).join('');
-    return entry(seen.crops.includes(id), `<i class="zs" style="background:${c.look.leaf};border-color:${c.look.stem}"></i>${shortName(c.name)}`, '育てた',
-      `<p>${c.note}</p><div class="zvs">${valueLine('収穫まで', `${c.days}日`, z.days)}${bands}`
-      + valueLine('1トレイの収量', `${c.yieldG}g`, z.yield) + valueLine('直売の単価', `${c.pricePer100g.toLocaleString()}円/100g`, z.price)
-      + valueLine('種', `${b.seedG}g・${Math.round(b.seedG * b.seedYenPerG)}円/トレイ`, z.seed) + '</div>');
-  }).join('');
+    return entry(seen.crops.includes(id), { lead: `<i class="ld"><i class="zs" style="background:${c.look.leaf};border-color:${c.look.stem}"></i></i>`, title: shortName(c.name), sub: `収穫まで ${c.days}日`, mark: '育てた' }, () =>
+      `<p>${c.note}</p>` + table(valueLine('収穫まで', `${c.days}日`, z.days)
+        + BANDS.map(([k, label, unit]) => valueLine(`${label} 適正`, `${c.bands[k][1].toFixed(1)}〜${c.bands[k][2].toFixed(1)}${unit}`, z[k])).join('')
+        + valueLine('1トレイの収量', `${c.yieldG}g`, z.yield) + valueLine('直売の単価', `${c.pricePer100g.toLocaleString()}円/100g`, z.price)
+        + valueLine('種（1トレイ）', `${b.seedG}g・${Math.round(b.seedG * b.seedYenPerG)}円`, z.seed)));
+  }));
 }
 
 function symptomHtml(): string {
-  return Object.entries(SYMPTOMS).map(([id, s]) => entry(seen.symptoms.includes(id), `${s.icon} ${s.name}（${s.label}）`, '見た',
-    `<p>👀 ${s.look}</p><p>🌱 よくある原因：${s.natural}</p><p>❓ ${s.why} ${chip(ZUKAN.symptoms[id])}</p>`
-    + `<p>🛠 ${s.fix}${s.tools.length ? `<br><small>使う資材：${s.tools.map(t => SUPPLIES[t].name).join('・')}</small>` : ''}</p>`)).join('');
+  return listHtml('zk', Object.entries(SYMPTOMS).map(([id, s]) => entry(seen.symptoms.includes(id), { lead: `<i class="ld">${symptomDot(id)}</i>`, title: s.name, sub: s.label, mark: '見た' }, () =>
+    para('見た目', s.look) + para('原因', s.natural) + para('なぜ', `${s.why} ${chip(ZUKAN.symptoms[id])}`)
+    + para('対処', s.fix + (s.tools.length ? `<small>使う資材：${s.tools.map(t => SUPPLIES[t].name).join('・')}</small>` : '')))));
 }
 
 function supplyHtml(): string {
-  return ZUKAN.supplies.map(e => entry(seen.supplies.includes(e.id), `${e.icon} ${SUPPLIES[e.id].name}`, '使った',
-    `<p>${e.note}</p><div class="zvs">${values(e)}</div>`)).join('')
-    + `<div class="ze"><b>💴 費用（1トレイ・経営モード）</b><p>栽培モードの結果画面と経営モードの損益で同じ値を使う。</p><div class="zvs">`
-    + ZUKAN.costs.map(v => valueLine(v.label, fill(v.value), v)).join('') + '</div></div>';
+  return listHtml('zk', [
+    ...ZUKAN.supplies.map(e => entry(seen.supplies.includes(e.id), { lead: lead(e.icon, `var(--t-${e.id})`), title: SUPPLIES[e.id].name, mark: '使った' }, () => `<p>${e.note}</p>${table(values(e))}`)),
+    entry(true, { lead: lead('yen'), title: '費用', sub: '1トレイ・経営モード' }, () =>
+      `<p>栽培モードの結果画面と経営モードの損益で同じ値を使う。</p>${table(ZUKAN.costs.map(v => valueLine(v.label, fill(v.value), v)).join(''))}`),
+  ]);
 }
 
 function equipmentHtml(): string {
-  const basic = ZUKAN.equipment.map(e => entry(true, `${e.icon} ${e.name}`, '',
-    `<p>${e.note}</p>${e.fix ? `<p>💡 ${e.fix}</p>` : ''}${e.values.length ? `<div class="zvs">${values(e)}</div>` : ''}`)).join('');
+  const basic = ZUKAN.equipment.map(e => entry(true, { lead: lead(e.icon), title: e.name! }, () => `<p>${e.note}</p>${e.fix ? para('コツ', e.fix) : ''}${table(values(e))}`));
   const biz = (Object.entries(BUSINESS.equipment) as [EquipmentId, (typeof BUSINESS.equipment)[EquipmentId]][]).map(([id, q]) => {
     const z = ZUKAN.equipmentBusiness[id];
-    return entry(seen.equipment.includes(id), `${z.icon} ${q.name}`, '買った', `<p>${q.note}</p><div class="zvs">`
-      + valueLine('価格', `${q.price.toLocaleString()}円（${q.lifeMonths}か月で償却）`, { s: z.price, refs: z.price === 'game' ? [] : ['R'] })
-      + valueLine('効き目の数値', '', { s: z.effect }) + '</div>');
-  }).join('');
-  return `<h3>栽培の設備</h3>${basic}<h3>経営モードで買える設備</h3>${biz}`;
+    return entry(seen.equipment.includes(id), { lead: lead(z.icon), title: q.name, sub: `${q.price.toLocaleString()}円`, mark: '買った' }, () => `<p>${q.note}</p>`
+      + table(valueLine('価格', `${q.price.toLocaleString()}円（${q.lifeMonths}か月で償却）`, { s: z.price, refs: z.price === 'game' ? [] : ['R'] })
+        + valueLine('効き目の数値', '', { s: z.effect })));
+  });
+  return `<h3>栽培の設備</h3>${listHtml('zk', basic)}<h3>経営モードで買える設備</h3>${listHtml('zk', biz)}`;
 }
 
 function eventHtml(): string {
-  return ZUKAN.events.map(e => entry(e.id === 'night' || seen.events.includes(e.id), `${e.icon} ${e.name}`, e.id === 'night' ? '' : '起きた',
-    `<p>${e.note}</p><p>🛠 ${e.fix}</p><div class="zvs">${values(e)}</div>`)).join('');
+  return listHtml('zk', ZUKAN.events.map(e => entry(e.id === 'night' || seen.events.includes(e.id), { lead: lead(e.icon), title: e.name!, mark: e.id === 'night' ? '' : '起きた' }, () =>
+    `<p>${e.note}</p>${para('対処', e.fix!)}${table(values(e))}`)));
 }
 
 function recordHtml(): string {
@@ -179,14 +189,14 @@ function recordHtml(): string {
       + `<td>${a ? `${qualityText(a.quality)}${a.supplies !== null ? `<br>S の最少：資材費 ${yen(a.supplies)}・操作 ${a.ops}回` : ''}` : '—'}</td></tr>`;
   }).join('');
   const q = b.quiz, f = b.farm;
-  return `<h3>🎯 課題 ${done}/${SCENARIOS.length}</h3><table class="zr">${tasks}</table>`
-    + `<h3>🌱 栽培（自由に遊んだとき）</h3><table class="zr">${grow}</table>`
-    + `<h3>⚙ 自動制御（ルールだけで収穫したとき）</h3><table class="zr">${auto}</table>`
-    + `<h3>🔍 症状診断・📒 経営（自由に遊んだとき）</h3><table class="zr">`
+  return `<h3>課題 ${done}/${SCENARIOS.length}</h3><table class="card zr">${tasks}</table>`
+    + `<h3>栽培（自由に遊んだとき）</h3><table class="card zr">${grow}</table>`
+    + `<h3>自動制御（ルールだけで収穫したとき）</h3><table class="card zr">${auto}</table>`
+    + `<h3>症状診断・経営（自由に遊んだとき）</h3><table class="card zr">`
     + `<tr class="${q ? '' : 'un'}"><td>診断の最高の正答数${q ? `<small>${q.plays}周</small>` : ''}</td><td>${q ? `${q.best}/${q.of} 問` : '—'}</td></tr>`
     + `<tr class="${f ? '' : 'un'}"><td>最高の月の利益${f ? `<small>${f.month}か月目</small>` : ''}</td><td>${f ? yen(f.monthProfit) : '—'}</td></tr>`
     + `<tr class="${f ? '' : 'un'}"><td>評判の最高</td><td>${f ? f.reputation : '—'}</td></tr></table>`
-    + '<p><small>記録はこのブラウザにだけ残ります（ほかの人とは比べません）。</small></p><button id="zclr" style="width:100%">記録を消す</button>';
+    + '<p><small>記録はこのブラウザにだけ残ります（ほかの人とは比べません）。</small></p><button id="zclr" class="wd">記録を消す</button>';
 }
 
 const BODY: Record<Tab, () => string> = { crops: cropHtml, symptoms: symptomHtml, supplies: supplyHtml, equipment: equipmentHtml, events: eventHtml, records: recordHtml };
@@ -197,17 +207,13 @@ const TOTAL: Record<SeenTab, () => number> = {
 };
 const count = (t: Tab) => (t === 'records' ? '' : ` <small>${seen[t].filter(id => t !== 'events' || id !== 'night').length}/${TOTAL[t]()}</small>`);
 
-/** 札の意味と、このタブで使った出典の一覧 */
-function legend(): string {
-  const refs = [...used].sort((a, b) => (a === 'R' ? 1 : b === 'R' ? -1 : +a - +b));
-  return '<div class="zlg"><b>数値の札</b>' + (Object.keys(ZUKAN.status) as SourceStatus[]).map(k => `<br>${chip({ s: k })} ${ZUKAN.status[k].desc}`).join('')
-    + (refs.length ? '<br><b>出典</b>' + refs.map(r => `<br>${refLabel(r)} ${ZUKAN.refs[r]}`).join('') : '') + '</div>';
-}
+/** 札の意味 */
+const legend = () => '<div class="zlg"><b>数値の札</b>' + (Object.keys(ZUKAN.status) as SourceStatus[]).map(k => `<br>${chip({ s: k })} ${ZUKAN.status[k].desc}`).join('') + '</div>';
 
 /** 図鑑を開く */
 export function openZukan(tab: Tab = 'crops'): void {
   $('zp').innerHTML = `<div class="g3 zt">${TABS.map(([t, label]) => `<button data-t="${t}" class="${t === tab ? 'on' : ''}">${label}${count(t)}</button>`).join('')}</div>`
-    + `<div class="zl">${(used.clear(), BODY[tab]())}${tab === 'records' ? '' : legend()}</div>`
+    + `<div class="zl">${BODY[tab]()}${tab === 'records' ? '' : legend()}</div>`
     + '<small class="zn">※簡略化したモデルです。数値の確かさは札（確認済み・推定・未確認・ゲーム都合）で示しています。</small>';
   showApp('zukan');
   for (const b of $('zp').querySelectorAll<HTMLButtonElement>('button[data-t]')) b.onclick = () => openZukan(b.dataset.t as Tab);

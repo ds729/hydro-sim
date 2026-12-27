@@ -25,6 +25,20 @@ const PATHS = {
   bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
+  // 図鑑・課題
+  check: '<path d="M5 13l5 5 9-11"/>',
+  pump: '<circle cx="11" cy="13" r="6"/><path d="M11 7h8v4M7 19l-1 2M15 19l1 2M11 10v3l2 2"/>',
+  bulb: '<path d="M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM10 21h4"/>',
+  gauge: '<path d="M4 17a8.5 8.5 0 1 1 16 0M12 15l4-5"/><circle cx="12" cy="16" r="1.5"/>',
+  tank: '<ellipse cx="12" cy="6" rx="6.5" ry="2.5"/><path d="M5.500 6v12c0 1.400 2.900 2.500 6.500 2.500s6.500-1.100 6.500-2.500V6M5.500 12c0 1.400 2.900 2.500 6.500 2.500s6.500-1.100 6.500-2.500"/>',
+  sliders: '<path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  snow: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
+  battery: '<path d="M3 8h15v8H3zM21 11v2M7 11v2M11 11v2"/>',
+  wrench: '<path d="M15 4a5 5 0 0 0-5 7l-6 6 3 3 6-6a5 5 0 0 0 7-5l-3 2-3-3z"/>',
+  stop: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',
+  mail: '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>',
+  box: '<path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/>',
+  yen: '<path d="M6 4l6 8 6-8M12 12v8M7 13h10M7 17h10"/>',
 } as const;
 export type IconName = keyof typeof PATHS;
 
