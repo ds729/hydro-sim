@@ -101,7 +101,7 @@ export class Guide {
     if (this.stage === 'end') return;
     if (s.result) { this.end(); return; }
     if (this.stage === 'intro') {
-      this.show('<b>ようこそ！ラディッシュを1トレイ、8日で育てます</b><p>光っているのが養液の EC（肥料の濃さ）・pH・液量。棒が今の値で、<b>緑の帯が適正</b>。外れると黄・赤になるので、下の道具で戻します。時間は右の丸いボタンで止める・動かす、長押しで速さを選べます。</p>'
+      this.show('<b>ようこそ！ラディッシュを1トレイ、8日で育てます</b><p>光っているのが養液の EC（肥料の濃さ）・pH・液量。棒が今の値で、<b>緑の帯が適正</b>。外れると黄・赤になるので、道具で戻します。時間は右の丸いボタンで止める・動かす、長押しで速さを選べます。</p>'
         + '<div class="g"><button data-ga="start" class="on">はじめる</button><button data-ga="skip">案内なしで</button></div>', ['#mt']);
       return;
     }

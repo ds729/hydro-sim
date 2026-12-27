@@ -36,7 +36,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const app = $('app');
 /** スマホ用レイアウト（style.css の @media と同じ条件） */
 const MOBILE = matchMedia('(max-width:720px),(max-height:500px)');
-/** 横向きスマホ：操作盤とタブは右の縦の帯（style.css と同じ条件） */
+/** 横向きスマホ：左端にタブと日数・メーター、右端に道具（style.css と同じ条件） */
 const LAND = matchMedia('(max-height:500px) and (min-aspect-ratio:4/3)');
 
 /** 栽培モードで停電・ポンプの停止を起こすか（「その他」の「イベント」。既定はなし。このブラウザに保存） */
@@ -63,7 +63,7 @@ const view = new View($('cv') as HTMLCanvasElement);
 const bubble = new Bubble({ speed: () => speed, setSpeed: v => setSpeed(v), onChange: () => {
   // 時間を止める知らせ（警報・結果・案内）が新しく来たら、引き出しを閉じて読めるようにする
   const m = bubble.current, key = m?.key ?? '';
-  if (m?.pause && key !== bubbleKey && sheet.open && !LAND.matches) sheet.toggle(false);
+  if (m?.pause && key !== bubbleKey && sheet.open) sheet.toggle(false);
   bubbleKey = key;
   layout();
 } });
@@ -364,31 +364,42 @@ const farmFeed = new Feed(sinks);
 
 // 画面サイズ・部品の位置から、3D が部品に隠れない領域を決めてカメラを合わせ直す
 let viewKey = '';
+/** 横向きスマホの 3D の領域の候補（l はタブの右、r は道具の左、b は画面の下の端、bar は経営のメーターの段の下の端）。
+ *  栽培は左上の列の右で高さいっぱい。右下の丸いボタンは建物の角の外に来るので空けない */
+function landSafes(hud: DOMRect, l: number, r: number, b: number, bar: number): Rect[] {
+  const side: Rect = [hud.right + 6, bar + 6, r - 6, b - 6];
+  const top = Math.max(hud.bottom, bar) + 4;
+  // 左上の札が画面の下まで届くときは、札の下の候補はない
+  return mode === 'grow' || top > b - 80 ? [side] : [side, [l + 4, top, r - 6, b - 6]];
+}
+
 function layout() {
   // 部品の位置は #app の中の座標で測る（画面いっぱいに描く iOS アプリでは、時計の下に空ける余白のぶん #app が下にずれている）
   const w = app.clientWidth, h = app.clientHeight, o = app.getBoundingClientRect();
   const box = (id: string) => { const r = $(id).getBoundingClientRect(); return new DOMRect(r.x - o.x, r.y - o.y, r.width, r.height); };
   const land = LAND.matches, phone = MOBILE.matches && !land;
   const hb = box('hud'), bb = box('bar');
-  // 下に出す物（吹き出し・通知・丸いボタン）の下の端：操作盤の上。横向きスマホは画面の下で、右の端が操作盤の左
-  const floor = land ? h : bb.top, right = land ? w - bb.left : 0;
+  // 下に出す物（吹き出し・通知・丸いボタン）の下の端：操作盤の上。横向きスマホは画面の下で、左の端がタブの右、右の端が道具（診断は選択肢）の左
+  const floor = land ? h : bb.top, right = land ? w - box(mode === 'quiz' ? 'qb' : 'tls').left : 0, left = land ? box('tabs').right : 0;
   const gd = $('gd').style, nt = $('nt').style, fab = $('fab').style;
-  Object.assign(gd, { left: '12px', right: right + 12 + 'px', bottom: h - floor + 12 + 'px', maxHeight: floor - (land ? 24 : 60) + 'px' });
+  // 横向きの吹き出しは左上の列と丸いボタンの間（狭ければ列に重ねる。経営はメーターの段の下まで）
+  const beside = hb.right + 8, gl = land && w - right - 98 - beside >= 300 ? beside : left + 12;
+  Object.assign(gd, { left: gl + 'px', right: right + (land ? 98 : 12) + 'px', bottom: h - floor + 12 + 'px', maxHeight: floor - (land ? (mode === 'farm' ? bb.bottom + 20 : 24) : 60) + 'px' });
   // 引き出しを開いて上に読める高さが残らないときは、吹き出しを引っ込める（閉じると戻る）
-  app.classList.toggle('gdno', !land && $('dt').offsetHeight > 0 && floor < 280);
+  app.classList.toggle('gdno', $('dt').offsetHeight > 0 && (land || floor < 280));
   const gb = box('gd'), over = gb.height > 0 ? gb.top : floor;
   // 吹き出しを出している間は、丸いボタンと通知をその上に逃がす（PC は吹き出しの幅が狭いので重ならない）
-  const clash = gb.height > 0 && gb.right > w - right - 96, base = clash ? over : phone ? floor : land ? h : bb.bottom;
+  const clash = !land && gb.height > 0 && gb.right > w - right - 96, base = clash ? over : phone ? floor : land ? h : bb.bottom;
   Object.assign(fab, { right: right + 14 + 'px', bottom: h - base + 14 + 'px' });
   // 逃がした先が左上の札に重なるなら、カメラ、次に速度の順で隠す（吹き出しを読む間と、引き出しを開いている間だけ）
   const lifted = clash ? gb.right > hb.right - 90 : phone && $('dt').offsetHeight > 0;
   const room = base - (lifted && hb.right > w - right - 96 ? hb.bottom : 0);
   $('cmw').classList.toggle('no', room < 146);
   $('fab').classList.toggle('no', room < 86);
-  Object.assign(nt, { left: '14px', right: right + 96 + 'px', bottom: h - over + 14 + 'px' });
+  Object.assign(nt, { left: left + 14 + 'px', right: right + 96 + 'px', bottom: h - over + 14 + 'px' });
   // 引き出しで上に伸びても 3D の領域は変えない（上に重ねる）
   const top = bb.top + $('dt').offsetHeight;
-  const safes: Rect[] = land ? [[hb.right + 8, 8, bb.left - 8, h - 8], [8, hb.bottom + 8, bb.left - 8, h - 8]]
+  const safes: Rect[] = land ? landSafes(hb, left, w - right, box('cv').bottom, mode === 'farm' ? bb.bottom : 0)
     : phone ? [[10, hb.bottom + 8, w - 10, top - 8]]
       // PC：HUD の右と、HUD の下（横長）の候補から大きく映る方。縦長の画面（iPad 縦など）では下が広くなる
       : [[hb.right + 10, 10, w - 90, top - 8], [10, hb.bottom + 8, w - 10, top - 8]];
@@ -432,11 +443,14 @@ addEventListener('pointerdown', e => { if (!cmw.contains(e.target as Node)) open
 // 栽培槽の詳細（操作盤の引き出し。つまみ・メーターを上に滑らせるか、メーター・3D の栽培槽を押して開閉。時間は止めない）
 const sheet = new Sheet($('dt'), $('dti'), [$('grb'), $('mt')], {
   enabled: () => mode === 'grow',
+  down: () => LAND.matches,
   room: () => {
+    // 横向きはメーターから下へ、画面の下まで
+    if (LAND.matches) return app.clientHeight - $('bar').offsetTop - $('mt').offsetHeight - $('grb').offsetHeight - 12;
     // 操作盤のほかの段（つまみ・メーター・道具）と余白を除いた残り
     const bar = $('bar'), st = getComputedStyle(bar), rest = parseFloat(st.paddingTop) + parseFloat(st.paddingBottom)
       + [...bar.children].reduce((a, c) => a + (c.id === 'dt' ? 0 : (c as HTMLElement).offsetHeight), 0);
-    return bar.getBoundingClientRect().bottom - app.getBoundingClientRect().top - rest - (LAND.matches ? 0 : 24);
+    return bar.getBoundingClientRect().bottom - app.getBoundingClientRect().top - rest - 24;
   },
   onChange: open => {
     app.classList.toggle('dto', open);

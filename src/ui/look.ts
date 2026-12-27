@@ -5,8 +5,8 @@
 export type Look = 'light' | 'panel';
 const KEY = 'hydro-sim.look';
 const LOOKS: [look: Look, label: string, title: string][] = [
-  ['light', '明るい計器', '下の操作盤も明るい色にする'],
-  ['panel', '制御盤', '下の操作盤を濃い色にし、数値を計器の文字で出す'],
+  ['light', '明るい計器', '操作盤も明るい色にする'],
+  ['panel', '制御盤', '操作盤を濃い色にし、数値を計器の文字で出す'],
 ];
 
 /** 保存値の読み取り（知らない値は既定に戻す） */

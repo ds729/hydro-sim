@@ -1,10 +1,10 @@
-// 操作盤の引き出し：つまみかメーターを上に滑らせると、メーターと道具の間に詳細（#dt）が開く。下に滑らせて閉じる。
+// 操作盤の引き出し：つまみかメーターを上に滑らせると、メーターと道具の間に詳細（#dt）が開く。下に滑らせて閉じる（横向きスマホは上下が逆）。
 // 指に付いて動き、離したときの速さと位置で開く・閉じるを決める。道具とタブは出たまま
 
 /** 離したときの速さ（px/ms）がこれより速ければ、位置によらずその向きに動かす */
 const FLICK = 0.35;
 
-/** 離したときに開くか：h は今の高さ、full は開ききった高さ、v は上向きの速さ（px/ms） */
+/** 離したときに開くか：h は今の高さ、full は開ききった高さ、v は開く向きの速さ（px/ms） */
 export function settle(h: number, full: number, v: number): boolean {
   return Math.abs(v) > FLICK ? v > 0 : h > full / 2;
 }
@@ -14,6 +14,8 @@ export interface SheetHooks {
   enabled(): boolean;
   /** 開いてよい高さの上限（px） */
   room(): number;
+  /** 下へ開くか（横向きスマホはメーターの下に詳細が出るので、下に滑らせて開く） */
+  down(): boolean;
   /** 開いた・閉じた */
   onChange(open: boolean): void;
 }
@@ -45,8 +47,7 @@ export class Sheet {
     if (open) this.el.style.visibility = 'visible';
     // 開く前に中身を描いてもらい、その高さで開く
     if (changed) this.hooks.onChange(open);
-    this.size(open ? this.full() : 0, true);
-    if (!open && matchMedia('(prefers-reduced-motion: reduce)').matches) this.el.style.visibility = 'hidden';
+    this.settleTo(open);
   }
 
   /** 画面の大きさ・中身が変わったときに高さを合わせ直す */
@@ -56,6 +57,13 @@ export class Sheet {
     if (Math.abs(f - this.h) > 1) this.size(f, false);
   }
 
+  /** 開ききる・閉じきる所まで動かす。下へ開く配置は、閉じると同時にメーターの並びが戻るので動かさずに閉じる */
+  private settleTo(open: boolean) {
+    const jump = !open && (this.h === 0 || this.hooks.down() || matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.size(open ? this.full() : 0, !jump);
+    if (jump) this.el.style.visibility = 'hidden';
+  }
+
   private size(h: number, move: boolean) {
     this.h = h;
     this.el.classList.toggle('mv', move);
@@ -63,15 +71,15 @@ export class Sheet {
   }
 
   private drag(el: HTMLElement) {
-    let y0 = 0, h0 = 0, id = -1, moved = false, last: [number, number] = [0, 0], v = 0, full = 0;
+    let y0 = 0, h0 = 0, id = -1, dir = 1, moved = false, last: [number, number] = [0, 0], v = 0, full = 0;
     el.addEventListener('pointerdown', e => {
       if (!this.hooks.enabled() || e.button) return;
-      id = e.pointerId; y0 = e.clientY; h0 = this.h; moved = false; v = 0;
+      id = e.pointerId; y0 = e.clientY; h0 = this.h; moved = false; v = 0; dir = this.hooks.down() ? -1 : 1;
       last = [e.clientY, e.timeStamp];
     });
     el.addEventListener('pointermove', e => {
       if (e.pointerId !== id) return;
-      const d = y0 - e.clientY;
+      const d = (y0 - e.clientY) * dir;
       if (!moved) {
         if (Math.abs(d) < 6) return;
         moved = this.busy = true;
@@ -81,7 +89,7 @@ export class Sheet {
         full = this.full();
       }
       const dt = e.timeStamp - last[1];
-      if (dt > 0) v = 0.6 * v + 0.4 * ((last[0] - e.clientY) / dt);
+      if (dt > 0) v = 0.6 * v + 0.4 * (((last[0] - e.clientY) * dir) / dt);
       last = [e.clientY, e.timeStamp];
       this.size(Math.max(0, Math.min(full, h0 + d)), false);
     });
@@ -94,8 +102,7 @@ export class Sheet {
       const open = settle(this.h, full, e.timeStamp - last[1] > 80 ? 0 : v);
       this.isOpen = open;
       if (!open) this.hooks.onChange(false);
-      if (!open && this.h === 0) this.el.style.visibility = 'hidden';
-      this.size(open ? this.full() : 0, true);
+      this.settleTo(open);
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);

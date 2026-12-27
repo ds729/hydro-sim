@@ -215,16 +215,37 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 
 /* ---- スマホ縦：左上は横いっぱい。経営の棚カードは高さを抑える */
 @media(max-width:720px){#hud{right:18px;width:auto}#app.fm #hud{max-height:52%;overflow-y:auto}}
-/* ---- 横向きスマホ：操作盤とタブを右の縦の帯にして、3D に高さを残す（main.ts の LAND と同じ条件） */
+/* ---- 横向きスマホ：左端にタブ、その右に日数とメーター、右端に道具を置き、3D に画面の高さを全部使う（main.ts の LAND と同じ条件）。経営は棚カードが長いので、メーターは上の段。
+   左右の列は端まで塗らず、角の丸い板に載せる（拡大した 3D が下に来ても読めるように）。--lw・--rw は画面の端から測った左右の列の幅 */
 @media(max-height:500px) and (min-aspect-ratio:4/3){
-  :root{--cw:316px;--tab:50px}
-  #hud{right:auto;width:220px;left:calc(14px + env(safe-area-inset-left,0px));top:8px;max-height:calc(100% - 16px)}
-  #bar{left:auto;right:0;transform:none;top:0;display:flex;flex-direction:column;justify-content:flex-end;width:calc(var(--cw) + env(safe-area-inset-right,0px));padding-right:calc(14px + env(safe-area-inset-right,0px));border-radius:0;box-shadow:-6px 0 24px var(--sh)}
-  #tabs{left:auto;width:calc(var(--cw) + env(safe-area-inset-right,0px));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) 0}
-  #bar::after{content:'';position:absolute;inset:100% 0 auto;height:var(--tab);background:var(--pn);z-index:-1}
-  #fat i{display:none}
-  #bar>*{flex:none}#grb{height:22px}[data-look="panel"] #bar{border-radius:0;border-top:0;border-left:3px solid #465553}
-  .tl b{width:50px;height:50px;border-radius:17px}.tl span{letter-spacing:-.08em}
-  #pg{right:calc(var(--cw) + env(safe-area-inset-right,0px));bottom:calc(-1*env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px)}#pgh h1{font-size:22px}
+  :root{--cw:440px;--lw:calc(58px + max(4px,env(safe-area-inset-left,0px)));--rw:calc(72px + max(6px,env(safe-area-inset-right,0px)))}
+  #hud{right:auto;width:186px;left:calc(var(--lw) + 8px);top:6px;max-height:calc(100% - 12px)}
+  #app:is(.qm,.fm) #hud{width:220px}#app.fm #hud{max-height:calc(100% - 12px);overflow-y:auto}
+  #clk{font-size:20px}#cn{font-size:13px}#crp .bar{margin-top:4px}
+  /* 左上の札はメーターの下から（メーターは #bar にあるので、その高さを空ける） */
+  #crp{margin-bottom:152px}
+  /* メーター（縦に3つ）。詳細は右へ広がって下へ開く */
+  #bar{left:calc(var(--lw) + 8px);right:auto;top:64px;bottom:auto;transform:none;display:flex;flex-direction:column;width:186px;padding:2px 6px 0;border-radius:16px;box-shadow:0 2px 10px var(--sh)}
+  #mt{grid-template-columns:1fr;gap:0}
+  #app.dto #bar,#app.fm #bar{width:min(400px,calc(100% - var(--lw) - var(--rw) - 240px))}#app:is(.dto,.fm) #mt{grid-template-columns:repeat(3,1fr)}
+  #app.fm #bar{left:auto;right:calc(var(--rw) + 8px);top:6px}
+  #bar>*{flex:none}.mt{padding:1px 6px 5px;min-height:44px}.mk{margin-top:4px}
+  #grb{order:3;height:12px}#grb::before{top:3px;height:4px}#grb::after{inset:-2px 0 -14px}
+  #dti{padding-top:8px}#app.qm #bar{background:none;box-shadow:none;border:0}#app:is(.qm,.fm) #grb{height:4px}#app.qm #grb{display:none}
+  #gd{max-width:min(360px,100%);margin-right:0}
+  /* 右の道具・診断の選択肢 */
+  #tls,#qb{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));bottom:calc(4px + env(safe-area-inset-bottom,0px));right:max(6px,env(safe-area-inset-right,0px));width:72px;padding:0;align-content:space-evenly;gap:0;background:var(--pn);border-radius:16px;box-shadow:0 2px 10px var(--sh)}
+  #tls{grid-template-columns:1fr}.tl{padding:0;min-height:44px}.tl b{width:44px;height:44px;border-radius:15px;margin-bottom:1px}.tl span{letter-spacing:-.08em;line-height:1.25}.tl em{line-height:1.2}
+  #app.qm{--rw:calc(168px + max(6px,env(safe-area-inset-right,0px)))}#app.qm #qb{grid-template-columns:1fr 1fr;width:168px}
+  /* 左のタブ */
+  #tabs{left:0;right:auto;top:0;bottom:0;width:var(--lw);height:auto;padding:4px 0 4px max(4px,env(safe-area-inset-left,0px));flex-direction:column;background:none;border:0}
+  #tabs::before{content:'';position:absolute;inset:4px 0 4px max(4px,env(safe-area-inset-left,0px));border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
+  #tabs button{height:auto;padding:0}#tabs .nw::after{top:calc(50% - 22px)}
+  #pg{left:0;right:0;bottom:calc(-1*env(safe-area-inset-bottom,0px));padding-left:var(--lw);padding-right:max(6px,env(safe-area-inset-right,0px))}#pgh h1{font-size:22px}
+  #fat i{display:none}.th>b:first-child{white-space:normal;line-height:1.35}
+  [data-look="panel"] #bar{border-radius:14px;border-top:0;padding-top:4px}[data-look="panel"] #mt{padding:0}
+  [data-look="panel"] #tls{padding:0}
 }
+/* 高さの足りない横向き（Safari の欄が出ているとき・小さい iPhone）は値段を省く */
+@media(max-height:365px) and (min-aspect-ratio:4/3){.tl em{display:none}#tls .tl b{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
