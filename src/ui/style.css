@@ -168,7 +168,8 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 #app.fm :is(#fd,#fcp){display:flex}#app.fm #fh{display:block}#app.fm .cap{display:flex}#app.fm :is(#day,#crp,.gc){display:none}
 #clk :is(#fd,#qh){display:none}#app.fm #clk #fd,#app.qm #clk #qh{display:inline-flex}#app.qm #clk{font-size:16px;background:var(--pn);border-radius:12px;padding:4px 12px}
 #fcp{align-items:baseline;gap:8px;margin-top:-6px}#fcash{font-size:18px;font-variant-numeric:tabular-nums}
-.cap{align-items:center;gap:10px}#fms{min-height:32px;padding:2px 14px;font-size:14px;background:var(--pn)}#fms::after{content:'';position:absolute;inset:-6px}
+/* 「測る」は行の右端に固定（文の長さで動かさない） */
+.cap{align-items:center;gap:10px;align-self:stretch;min-height:32px}#fat{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#fat i{font-style:normal}#fms{flex:none;min-height:32px;padding:2px 14px;font-size:14px;background:var(--pn)}#fms::after{content:'';position:absolute;inset:-6px}
 #fh{align-self:stretch}#frk{margin-bottom:8px}#frk:empty{display:none}
 .fr2{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}#ftr{display:grid;grid-template-columns:repeat(2,34px);gap:4px;flex:none}
 .ft{padding:0;width:34px;min-height:0;height:24px;border-radius:7px;overflow:hidden;display:grid;place-items:center;font-size:12px;line-height:1}
@@ -221,6 +222,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #bar{left:auto;right:0;transform:none;top:0;display:flex;flex-direction:column;justify-content:flex-end;width:calc(var(--cw) + env(safe-area-inset-right,0px));padding-right:calc(14px + env(safe-area-inset-right,0px));border-radius:0;box-shadow:-6px 0 24px var(--sh)}
   #tabs{left:auto;width:calc(var(--cw) + env(safe-area-inset-right,0px));padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) 0}
   #bar::after{content:'';position:absolute;inset:100% 0 auto;height:var(--tab);background:var(--pn);z-index:-1}
+  #fat i{display:none}
   #bar>*{flex:none}#grb{height:22px}[data-look="panel"] #bar{border-radius:0;border-top:0;border-left:3px solid #465553}
   .tl b{width:50px;height:50px;border-radius:17px}.tl span{letter-spacing:-.08em}
   #pg{right:calc(var(--cw) + env(safe-area-inset-right,0px));bottom:calc(-1*env(safe-area-inset-bottom,0px));padding-left:env(safe-area-inset-left,0px)}#pgh h1{font-size:22px}

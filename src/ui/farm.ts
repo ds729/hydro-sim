@@ -136,7 +136,7 @@ export class FarmPanel {
     const bands = { ec: rackBand(f, this.rack, 'ec'), ph: rackBand(f, this.rack, 'ph'), water: rackBand(f, this.rack, 'water') };
     const ago = f.hour - f.readAt;
     meters().update({ values: v, bands, title: `棚${this.rack + 1}の計器の読み（${f.equipment.probe ? '連続測定センサ' : `${when(f.readAt)}に読んだ値`}）` });
-    $('fat').textContent = f.equipment.probe ? '連続測定センサ（毎時）' : `計器：${when(f.readAt)}${ago ? `（${ago}時間前）` : ''}`;
+    setHtml($('fat'), f.equipment.probe ? '連続測定センサ（毎時）' : `<i>計器：</i>${when(f.readAt)}${ago ? `（${ago}時間前）` : ''}`);
     ($('fms') as HTMLButtonElement).style.display = f.equipment.probe ? 'none' : '';
   }
 
