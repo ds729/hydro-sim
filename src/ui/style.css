@@ -129,20 +129,21 @@ b.ok,.tv.ok>b{color:var(--okt)}b.ng{color:var(--ngt)}
 #pgb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .ap{display:none;padding-bottom:28px}.ap.on{display:block}
 .ap h3:first-child{margin-top:8px}
-/* その他 */
-#act .seg{background:var(--pn)}#act .seg button.on{background:var(--ac)!important;color:var(--on);box-shadow:none}#act :is(.g,.wd) button,#act .wd,#cr button{background:var(--pn)}
-#qa{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 14px;padding:0 4px}#qa div{display:flex;gap:6px}#qa button{flex:1;background:var(--pn)}#fps{float:right;font-weight:500;font-variant-numeric:tabular-nums}
+/* その他・ルール：板の中の1行（.sr＝左に名前・右に切り替え、.sb＝名前の下に切り替え） */
+.sr,.sb{padding:8px 14px}.card>*+*,.gm>*+*,#qa>*+*{border-top:1px solid var(--ln)}.sr{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:56px;font-size:16px;font-weight:400}.sr>span{flex:1;min-width:0}.sr>b{font-weight:500;color:var(--mu);font-variant-numeric:tabular-nums}.sr>.ic{color:var(--mu)}
+button.sr{background:none;border-radius:0;text-align:left}button.sr small{opacity:1;color:var(--mu);font-weight:400}.sr>.seg{flex:none;width:min(210px,58%)}.sb>span{display:block;margin-bottom:6px;font-size:16px}.sb{padding-bottom:14px}
+:is(.sr,.sb) .seg button.on{background:var(--ac)!important;color:var(--on);box-shadow:none}
 .gl{display:flex;align-items:center;min-height:48px;margin-bottom:8px;padding:0 16px;border-radius:12px;background:var(--pn);color:var(--fg);text-decoration:none;font-weight:600}
 /* 日誌：日ごとの板に、朝の記録（.jm）と出来事（.jn）。.jn は帳簿の記録でも使う */
 .card{border-radius:14px;background:var(--pn);overflow:hidden}
 .jm{display:grid;grid-template-columns:repeat(4,1fr);padding:10px 14px;font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}.jm b{font-size:18px;line-height:1.35;color:var(--fg)}.jm .wa b,.lh b.wa{color:var(--wat)}.jm .ng b,.lh b.ng{color:var(--ngt)}
-.jd .jn{display:grid;grid-template-columns:44px 1fr;gap:10px;margin:0;border-radius:0;font-size:15px}.jd .jh{line-height:23px;font-variant-numeric:tabular-nums}.jd .jn.u{grid-template-columns:auto 1fr}.jd .jn+.jn,.jd .jm+.jn{border-top:1px solid var(--ln)}
+.jd .jn{display:grid;grid-template-columns:44px 1fr;gap:10px;margin:0;border-radius:0;font-size:15px}.jd .jh{line-height:23px;font-variant-numeric:tabular-nums}.jd .jn.u{grid-template-columns:auto 1fr}
 .jn{padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--pn);line-height:1.55;font-size:14px}.jn small{color:var(--mu)}.jn .jb,.gdb .jb{display:inline;margin-left:6px}
 .jw{margin-top:4px}.jw i{font-style:normal;font-size:12px;font-weight:700;color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:6px;padding:1px 6px;margin-right:6px}
 summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 .jn.o{background:color-mix(in srgb,var(--wa) 12%,var(--pn))}.jn.ng{background:color-mix(in srgb,var(--ng) 12%,var(--pn))}.jn.u{background:color-mix(in srgb,var(--au) 9%,var(--pn))}
 /* 図鑑・課題：押すと開く1行（rows.ts） */
-.li+.li{border-top:1px solid var(--ln)}.li>summary{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;padding:8px 14px;list-style:none;color:var(--fg);font-weight:400;-webkit-tap-highlight-color:transparent}.li>summary::-webkit-details-marker{display:none}
+.li>summary{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;padding:8px 14px;list-style:none;color:var(--fg);font-weight:400;-webkit-tap-highlight-color:transparent}.li>summary::-webkit-details-marker{display:none}
 .li>summary>span{flex:1;min-width:0}.li>summary b{display:block;font-size:16px;line-height:1.4}.li.un>summary b{color:var(--mu)}.li>summary em{font-style:normal;font-size:13px;color:var(--okt);white-space:nowrap}.li>summary>.ic{color:var(--mu);transition:transform .2s var(--ease)}.li[open]>summary>.ic{transform:rotate(90deg)}
 .ld{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tc,var(--mu));background:color-mix(in srgb,var(--tc,var(--mu)) 14%,var(--pn))}.ld .zs{margin:0;width:16px;height:16px}
 .lb{padding:0 14px 14px;font-size:15px}.lb p{margin:4px 0 8px}.mu{color:var(--mu)}.lb .wd{margin-top:4px}.lb .jw{margin:0 0 8px}
@@ -158,9 +159,9 @@ summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 .nb{margin:8px 0;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--wa) 20%,transparent);color:var(--wat);font-weight:600}
 #zclr{margin-top:8px;color:var(--ngt)}
 /* 自動制御ルール */
-.rsw{display:flex;align-items:center;gap:14px;margin:6px 0 12px}.rsw .g{flex:1}.rn{margin:8px 4px}.rn b{color:var(--fg)}
+.rn{margin:10px 4px 14px}#rup .jm{grid-template-columns:repeat(3,1fr)}.card:is(.jm,.nx,.lane)>*{border:0}#rup .sr>.seg{width:150px}#rup .rb button:not(.on){background:var(--pn)}
 .rr{border-radius:14px;padding:12px 14px;margin:8px 0;background:var(--pn)}.rr.off{opacity:.55}.rl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}.rl label{display:flex;align-items:center;gap:6px;font-weight:700;min-height:44px}.rl input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
-.rl select,.rl input[type=number]{font:inherit;font-size:16px;color:var(--fg);background:var(--bt);border:0;border-radius:10px;min-height:44px;padding:4px 8px}.rl input[type=number]{width:4.6em;box-sizing:border-box}.rw{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.rl button{margin-left:auto;width:44px;padding:0}.rb{margin-top:10px}
+.rl select,.rl input[type=number]{font:inherit;font-size:16px;color:var(--fg);background:var(--bt);border:0;border-radius:10px;min-height:44px;padding:4px 8px}.rl input[type=number]{width:4.6em;box-sizing:border-box}.rw{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.rl button{display:grid;place-items:center;width:44px;padding:0;margin:0 -8px 0 0;background:none;color:var(--mu)}.rl small{flex:1;text-align:right}.rb{margin-top:10px}
 /* 経営の帳簿 */
 #fsum{padding:12px 14px;border-radius:14px;background:var(--pn);margin-bottom:8px}#fsum table{width:100%}#fsum td:last-child{text-align:right;font-variant-numeric:tabular-nums}#fl .wd{background:var(--pn)}
 .fs{padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--pn)}.fs button{margin-top:6px}.fs.lost{opacity:.6}.fo2{box-shadow:0 0 0 2px var(--ac)}

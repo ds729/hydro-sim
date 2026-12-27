@@ -179,7 +179,7 @@ const evBtns = ([[false, 'なし'], [true, 'あり']] as const).map(([v, label])
   return [v, b] as const;
 });
 
-// 自動制御（「その他」の自動制御と HUD の「⚙ 自動運転中」）。ルールはこのブラウザに保存する。
+// 自動制御（「その他」の自動制御と HUD の「自動運転中」）。ルールはこのブラウザに保存する。
 // 栽培の課題の途中は、自動制御の課題（rules）でなければ使えない
 const rules = new RulePanel({
   sim: () => s,
@@ -506,7 +506,7 @@ registerApps([
   { id: 'book', tab: 'log', label: '損益・設備', visible: () => mode === 'farm', open: () => farm.openBook('pl') },
   { id: 'tasks', tab: 'tasks', label: '課題', visible: () => true, open: () => openTasks(startTask, task?.id ?? null) },
   { id: 'zukan', tab: 'zukan', label: '図鑑', visible: () => true, open: () => openZukan() },
-  { id: 'settings', tab: 'more', label: 'その他', visible: () => true, open: () => showApp('settings') },
+  { id: 'settings', tab: 'more', label: 'その他', visible: () => true, open: () => { $('rub').innerHTML = rules.linkHtml(); showApp('settings'); } },
   { id: 'rules', tab: 'more', parent: 'settings', label: '自動制御', visible: () => mode === 'grow', open: () => rules.open() },
 ], () => { dirty = true; openCam(false); speedBtn.open(false); });
 $('rub').onclick = () => rules.open();

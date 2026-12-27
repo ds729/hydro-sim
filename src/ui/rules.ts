@@ -5,8 +5,11 @@ import {
   AMOUNT_LIMIT, CROPS, RULE_LIMIT, SUPPLIES, bangBangRules, cleanRules, powered, templateRules,
   type DoseSupply, type Factor, type Rule, type SimEvent, type SimState,
 } from '../sim';
+import { shortName } from './result';
 import { readStore, writeStore } from './store';
 import { appOpen, showApp } from './pages';
+import { icon } from './icons';
+import { lead, listHtml } from './rows';
 
 const KEY = 'hydro-sim.rules';
 const $ = (id: string) => document.getElementById(id)!;
@@ -92,6 +95,12 @@ export class RulePanel {
     showApp('rules');
   }
 
+  /** 「その他」に出す行：今の入/切と行数 */
+  linkHtml(): string {
+    const { on, rules } = this.set, n = rules.filter(r => r.on).length;
+    return `<span>自動制御<small>ルールで資材を自動で入れる</small></span><b class="${on && n ? 'ok' : ''}">${this.host.locked() ? '課題中' : on ? `入・${n}行` : '切'}</b>${icon('next', 18)}`;
+  }
+
   get isOpen() { return appOpen('rules'); }
 
   /** 開いている間に呼ぶ：自動の操作の回数と行ごとの最近の動きを書き換える（入力中の欄は作り直さない） */
@@ -100,7 +109,7 @@ export class RulePanel {
     const s = this.host.sim(), last = new Map<number, AutoCommand>(), count = new Map<number, number>();
     for (const e of s.log) if (isAuto(e)) { last.set(e.rule!, e); count.set(e.rule!, (count.get(e.rule!) ?? 0) + 1); }
     const sum = $('rus');
-    const html = `今回の栽培：自動の操作 ${[...count.values()].reduce((a, b) => a + b, 0)}回・資材費 ¥${Math.round(s.cost).toLocaleString()}`;
+    const html = `今回 ${[...count.values()].reduce((a, b) => a + b, 0)}回・資材費 ¥${Math.round(s.cost).toLocaleString()}`;
     if (sum.textContent !== html) sum.textContent = html;
     this.set.rules.forEach((_, i) => {
       const el = document.getElementById('rua' + i), e = last.get(i);
@@ -113,25 +122,30 @@ export class RulePanel {
   private render(): void {
     const p = $('rup');
     if (this.host.locked()) {
-      p.innerHTML = '<div class="zl"><p>この課題の途中は自動制御を使えません（手の操作で達成する課題です。ルールを使う課題は一覧の「⚙ 自動制御」）。課題をやめると、保存したルールで続きから回ります。</p></div>';
+      p.innerHTML = '<div class="zl"><div class="card nx"><b>この課題では使えません</b><p>手の操作で達成する課題です。ルールを使う課題は、課題の一覧に「自動制御」と出ています。課題をやめると、保存したルールで続きから回ります。</p></div></div>';
       return;
     }
     const s = this.host.sim(), crop = CROPS[s.crop.id], { on, rules } = this.set;
-    const band = (k: Factor) => `${crop.bands[k][1].toFixed(1)}〜${crop.bands[k][2].toFixed(1)}${SENSOR[k][1]}`;
-    p.innerHTML = '<div class="zl">'
-      + `<div class="rsw"><b>自動運転</b><div class="g"><button data-ra="on" class="${on ? 'on' : ''}">入</button><button data-ra="off" class="${on ? '' : 'on'}">切</button></div></div>`
-      + `<small class="rn">センサの読み（30分ごとに更新）を5分ごとに見て、条件に合った行の資材を入れます。入れた資材が混ざって読みに出るまで30分〜1時間かかるので、`
-      + `<b>待ち時間</b>がないと入れすぎます。上げる線と下げる線の間をあける（<b>不感帯</b>）と、行ったり来たりしません。</small>`
-      + `<small class="rn">${crop.name}の適正帯：EC ${band('ec')}・pH ${band('ph')}・液量 ${band('water')}</small>`
+    const band = (k: Factor) => `<div><small>${SENSOR[k][0]}</small><b>${crop.bands[k][1].toFixed(1)}〜${crop.bands[k][2].toFixed(1)}</b>${SENSOR[k][1]}</div>`;
+    p.innerHTML = '<div class="zl"><div class="card">'
+      + `<div class="sr"><span>自動運転<small id="rus"></small></span><div class="seg"><button data-ra="off" class="${on ? '' : 'on'}">切</button><button data-ra="on" class="${on ? 'on' : ''}">入</button></div></div></div>`
+      + `<h3>${shortName(crop.name)}の適正帯</h3><div class="card jm">${band('ec')}${band('ph')}${band('water')}</div>`
+      + `<h3>ルール（${rules.length}/${RULE_LIMIT}行）</h3>`
       + rules.map((r, i) => this.rowHtml(r, i)).join('')
-      + (rules.length ? '' : '<p class="rn">行がありません。「ひな形」で今の作物に合う4行を入れるか、「＋ 行を足す」で作ります。</p>')
-      + `<div class="g3 rb"><button data-ra="add"${rules.length >= RULE_LIMIT ? ' disabled' : ''}>＋ 行を足す</button>`
-      + '<button data-ra="template" title="今の作物の適正帯から作る4行（不感帯あり・60分待つ）">ひな形</button>'
+      + (rules.length ? '' : '<div class="card nx"><p>まだ行がありません。「ひな形」で、今の作物に合う4行が入ります。</p></div>')
+      + `<div class="g3 rb"><button data-ra="add"${rules.length >= RULE_LIMIT ? ' disabled' : ''}>行を足す</button>`
+      + `<button data-ra="template" class="${rules.length ? '' : 'on'}" title="今の作物の適正帯から作る4行（不感帯あり・60分待つ）">ひな形</button>`
       + '<button data-ra="bad" title="上げる線と下げる線が同じで、待ち時間もない ON/OFF">悪い例</button></div>'
-      + `<small class="rn">ひな形：適正帯の内側 2 割の線で上げ下げし、60 分待つ。悪い例：線が帯の真ん中で待ち時間なし（入れすぎて行き過ぎ、pH が上下に振れ続ける）。行は ${RULE_LIMIT} 本まで、上から順に別々に動きます。</small>`
-      + `<small class="rn" id="rus"></small>`
-      + '<small class="rn">壁のモニタと、「記録」の推移・操作盤を引き出した詳細の「24時間」で、センサの読み・しきい値（破線）・自動の操作の印を見られます。</small>'
-      + '</div>';
+      + '<small class="rn">条件に合った行が資材を入れ、待ち時間が過ぎるまで次を入れません。</small>'
+      + listHtml('ru', [{
+        lead: lead('sliders'), title: 'しくみとコツ', body:
+          '<div class="jw"><i>読み</i>センサの読み（30分ごとに更新）を5分ごとに見ます。行は上から順に、別々に動きます。</div>'
+          + '<div class="jw"><i>待ち時間</i>入れた資材が混ざって読みに出るまで30分〜1時間かかります。待たないと入れすぎます。</div>'
+          + '<div class="jw"><i>不感帯</i>上げる線と下げる線の間をあけると、行ったり来たりしません。</div>'
+          + '<div class="jw"><i>ひな形</i>適正帯の内側 2 割の線で上げ下げし、60 分待ちます。</div>'
+          + '<div class="jw"><i>悪い例</i>線が帯の真ん中で、待ち時間もありません。入れすぎて行き過ぎ、pH が上下に振れ続けます。</div>'
+          + '<div class="jw"><i>確かめる</i>「記録」の推移を「24時間」にすると、センサの読み・しきい値（破線）・自動の操作の印が出ます。壁のモニタにも出ます。</div>',
+      }]) + '</div>';
     this.refresh();
   }
 
@@ -140,15 +154,14 @@ export class RulePanel {
     const sensors = opt((Object.keys(SENSOR) as Factor[]).map(k => [k, SENSOR[k][0]]), r.sensor);
     const supplies = opt((Object.keys(SUPPLY_NAME) as DoseSupply[]).map(k => [k, SUPPLY_NAME[k]]), r.supply);
     return `<div class="rr${r.on ? '' : ' off'}" data-i="${i}">`
-      + `<div class="rl"><label><input type="checkbox" data-f="on"${r.on ? ' checked' : ''}>行${i + 1}</label>もし`
+      + `<div class="rl"><label><input type="checkbox" data-f="on"${r.on ? ' checked' : ''}>行${i + 1}</label><small id="rua${i}"></small>`
+      + `<button data-ra="del" aria-label="行${i + 1}を消す" title="この行を消す">${icon('close', 20)}</button></div><div class="rl">もし`
       + `<select data-f="sensor" aria-label="センサ">${sensors}</select>`
       + `<select data-f="op" aria-label="比較">${opt([['<', '＜'], ['>', '＞']], r.op)}</select>`
-      + `<input type="number" data-f="threshold" value="${r.threshold}" step="${STEP[r.sensor]}" aria-label="しきい値"><span data-u="s">${SENSOR[r.sensor][1]}</span>なら`
-      + `<button data-ra="del" aria-label="行${i + 1}を消す" title="この行を消す">✕</button></div>`
+      + `<input type="number" data-f="threshold" value="${r.threshold}" step="${STEP[r.sensor]}" aria-label="しきい値"><span data-u="s">${SENSOR[r.sensor][1]}</span>なら</div>`
       + `<div class="rl"><select data-f="supply" aria-label="資材">${supplies}</select>`
       + `<input type="number" data-f="amount" value="${r.amount}" min="0" max="${AMOUNT_LIMIT[r.supply]}" step="${AMOUNT_STEP[r.supply]}" aria-label="量"><span data-u="a">${SUPPLIES[r.supply].unit}</span>入れ、`
-      + `<span class="rw"><input type="number" data-f="waitMin" value="${r.waitMin}" min="0" max="1440" step="10" aria-label="待ち時間">分待つ</span></div>`
-      + `<small id="rua${i}"></small></div>`;
+      + `<span class="rw"><input type="number" data-f="waitMin" value="${r.waitMin}" min="0" max="1440" step="10" aria-label="待ち時間">分待つ</span></div></div>`;
   }
 
   /** ルールを整えて保存し、sim に入れ直す */

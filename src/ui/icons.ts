@@ -25,6 +25,7 @@ const PATHS = {
   bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
   // 図鑑・課題
   check: '<path d="M5 13l5 5 9-11"/>',
   pump: '<circle cx="11" cy="13" r="6"/><path d="M11 7h8v4M7 19l-1 2M15 19l1 2M11 10v3l2 2"/>',

@@ -19,7 +19,9 @@ function load(): Quality {
 export function mountQuality(el: HTMLElement, apply: (q: Quality) => void): void {
   const q = load();
   const row = (label: string, items: [string, () => boolean, () => void][]) => {
-    const head = document.createElement('span'), box = document.createElement('div');
+    const line = document.createElement('div'), head = document.createElement('span'), box = document.createElement('div');
+    line.className = 'sr';
+    box.className = 'seg';
     head.textContent = label;
     const btns = items.map(([text, on, set]) => {
       const b = document.createElement('button');
@@ -34,7 +36,8 @@ export function mountQuality(el: HTMLElement, apply: (q: Quality) => void): void
       box.appendChild(b);
       return b;
     });
-    el.append(head, box);
+    line.append(head, box);
+    el.append(line);
   };
   row('影', [['あり', () => q.shadows, () => { q.shadows = true; }], ['なし', () => !q.shadows, () => { q.shadows = false; }]]);
   row('解像度', RES.map(([label, d]) => [label, () => q.dpr === d, () => { q.dpr = d; }]));
