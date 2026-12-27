@@ -15,8 +15,8 @@ const $ = (id: string) => document.getElementById(id)!;
 const DETAIL: [Factor, string, string][] = [['ec', 'EC', ' mS/cm'], ['ph', 'pH', ''], ['water', '液量', ' L']];
 /** 推移グラフの縦軸（下端・上端）と線の色 */
 const SCALE: Record<Factor, [number, number, string]> = { ec: [0, 3, '#2f9e5b'], ph: [4, 8, '#3b82d6'], water: [0, 3, '#d98a1a'] };
-/** 操作の印の色（動かす値の線の色） */
-const DOSE_COLOR: Record<DoseSupply, string> = { fertilizer: '#2f9e5b', water: '#d98a1a', phDown: '#3b82d6', phUp: '#3b82d6' };
+/** 操作の印を付ける線（資材が動かす値） */
+const DOSE_FACTOR: Record<DoseSupply, Factor> = { fertilizer: 'ec', water: 'water', phDown: 'ph', phUp: 'ph' };
 
 type Values = Record<Factor, number>;
 
@@ -43,7 +43,17 @@ export class Hud {
   /** 推移グラフの期間：all＝植えてから全期間（2時間ごとの本当の値）、day＝直近24時間（30分ごとのセンサの読み） */
   private view: 'all' | 'day' = 'all';
 
+  /** 記録の推移の段（要因ごと） */
+  private lanes: [Factor, HTMLElement, HTMLElement, HTMLCanvasElement][] = [];
+
   constructor(private onAdvice: (e: Extract<SimEvent, { kind: 'advice' }>) => void) {
+    for (const [k, label] of DETAIL) {
+      const el = document.createElement('div');
+      el.className = 'card lane';
+      el.innerHTML = `<div class="lh"><i style="background:${SCALE[k][2]}"></i>${label}<b></b><small></small></div><canvas></canvas>`;
+      $('lanes').appendChild(el);
+      this.lanes.push([k, el.querySelector('b')!, el.querySelector('small')!, el.querySelector('canvas')!]);
+    }
     for (const b of document.querySelectorAll<HTMLButtonElement>('.chv button')) b.onclick = () => this.setView(b.dataset.v as 'all' | 'day');
   }
 
@@ -81,7 +91,26 @@ export class Hud {
     if (au.dataset.h !== ah) { au.dataset.h = ah; au.innerHTML = ah; }
     // 推移グラフは詳細・記録の推移を開いているときだけ描く
     if (document.getElementById('app')!.classList.contains('dto')) this.chart($('ch') as HTMLCanvasElement, s, spec);
-    if (appOpen('trend')) this.chart($('tch') as HTMLCanvasElement, s, spec);
+    if (appOpen('trend')) this.trend(s, spec, values);
+  }
+
+  /** 記録の推移：EC・pH・液量を1段ずつ。見出しに今の値と適正帯、下に日の目盛り */
+  private trend(s: SimState, spec: CropSpec, values: Values) {
+    for (const [k, val, band, c] of this.lanes) {
+      const b = spec.bands[k], unit = k === 'water' ? 'L' : '';
+      val.textContent = values[k].toFixed(2) + unit;
+      val.className = bandState(values[k], b);
+      band.textContent = `適正 ${b[1].toFixed(1)}〜${b[2].toFixed(1)}${unit}`;
+      this.chart(c, s, spec, k);
+    }
+    setClock($('tax'), this.view === 'day' ? '<span>24時間前</span><span>今</span>' : Array.from({ length: spec.days }, (_, i) => `<i>${i + 1}${i ? '' : '日目'}</i>`).join(''));
+  }
+
+  /** 1段の縦軸：適正帯の少し外までと、線・しきい値の全部が入る範囲 */
+  private range(s: SimState, spec: CropSpec, k: Factor): [number, number] {
+    const b = spec.bands[k], out = (b[2] - b[1]) / 2, vs = [b[1] - out, b[2] + out, ...(this.view === 'day' ? s.trace : s.history).map(q => q[k]), ...s.control.rules.filter(r => r.on && r.sensor === k).map(r => r.threshold)];
+    const lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.06;
+    return [lo - pad, hi + pad];
   }
 
   /** 引き出しの詳細：適正帯と混ざったときの見込み（メーターの下に並ぶ）・生育と健康・助言 */
@@ -99,36 +128,49 @@ export class Hud {
 
   /**
    * 推移グラフ（緑＝EC、青＝pH、橙＝液量。灰の帯＝照明の消灯）。破線＝自動制御ルールのしきい値、
-   * 下の印＝自動の操作・上の印＝手の操作（資材が動かす値の色）。全期間は 2時間ごとの本当の値、直近24時間は 30分ごとのセンサの読み
+   * 下の印＝自動の操作・上の印＝手の操作（資材が動かす値の色）。only を渡すとその要因だけを、適正帯の緑の帯の上に描く。全期間は 2時間ごとの本当の値、直近24時間は 30分ごとのセンサの読み
    */
-  private chart(c: HTMLCanvasElement, s: SimState, spec: CropSpec) {
+  private chart(c: HTMLCanvasElement, s: SimState, spec: CropSpec, only?: Factor) {
     // 描画バッファを表示の大きさ×画素比に合わせる（詳細カードの幅は画面で変わる）。描くのは CSS の px で
     const x = c.getContext('2d')!, w = c.clientWidth, h = c.clientHeight, dpr = Math.min(devicePixelRatio, 2);
     if (!w || !h) return;
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const day = this.view === 'day', to = s.hour * 60, from = day ? to - TRACE_HOURS * 60 : 0, span = day ? TRACE_HOURS * 60 : spec.days * 1440;
-    const mx = (minute: number) => ((minute - from) / span) * w, my = (k: Factor, v: number) => h - ((v - SCALE[k][0]) / (SCALE[k][1] - SCALE[k][0])) * h;
+    const mx = (minute: number) => ((minute - from) / span) * w, one = only && this.range(s, spec, only);
+    const my = (k: Factor, v: number) => { const [lo, hi] = one ?? SCALE[k]; return h - ((v - lo) / (hi - lo)) * h; };
     x.clearRect(0, 0, w, h);
     x.fillStyle = 'rgba(110,120,150,.16)';
     for (let d = Math.floor(from / 1440) - 1; d * 1440 < from + span; d++) {
       const a = Math.max(from, (d * 24 + LIGHT.off) * 60), b = Math.min(from + span, ((d + 1) * 24 + LIGHT.on) * 60);
       if (b > a) x.fillRect(mx(a), 0, mx(b) - mx(a), h);
     }
-    x.strokeStyle = 'rgba(128,128,128,.35)';
     x.lineWidth = 1;
-    x.strokeRect(0, 0, w, h);
+    if (only) {
+      // 適正帯と、その上下の値
+      const b = spec.bands[only], top = my(only, b[2]), bottom = my(only, b[1]);
+      x.fillStyle = 'rgba(47,158,91,.17)';
+      x.fillRect(0, top, w, bottom - top);
+      x.fillStyle = getComputedStyle(c).color;
+      x.font = '12px -apple-system,BlinkMacSystemFont,sans-serif';
+      x.textAlign = 'right';
+      x.fillText(b[2].toFixed(1), w - 6, top - 4);
+      x.fillText(b[1].toFixed(1), w - 6, bottom + 13);
+    } else {
+      x.strokeStyle = 'rgba(128,128,128,.35)';
+      x.strokeRect(0, 0, w, h);
+    }
     // しきい値（有効な行だけ）
     x.setLineDash([3, 3]);
     for (const r of s.control.rules) {
-      if (!r.on) continue;
+      if (!r.on || (only && r.sensor !== only)) continue;
       x.strokeStyle = SCALE[r.sensor][2];
       const Y = Math.round(my(r.sensor, r.threshold)) + 0.5;
       x.beginPath(); x.moveTo(0, Y); x.lineTo(w, Y); x.stroke();
     }
     x.setLineDash([]);
-    x.lineWidth = 1.5;
-    for (const k of ['ec', 'ph', 'water'] as const) {
+    x.lineWidth = only ? 2 : 1.5;
+    for (const k of only ? [only] : (['ec', 'ph', 'water'] as const)) {
       x.strokeStyle = SCALE[k][2];
       x.beginPath();
       if (day) {
@@ -153,11 +195,11 @@ export class Hud {
     for (let i = s.log.length - 1; i >= 0; i--) {
       const e = s.log[i];
       if (e.hour * 60 < from - 60) break;
-      if (e.kind !== 'command' || e.command.type !== 'dose') continue;
+      if (e.kind !== 'command' || e.command.type !== 'dose' || (only && DOSE_FACTOR[e.command.supply] !== only)) continue;
       const X = Math.round(mx(e.minute ?? e.hour * 60)), key = `${X}${e.auto ? 'a' : 'm'}${e.command.supply}`;
       if (X < 0 || seen.has(key)) continue;
       seen.add(key);
-      x.fillStyle = DOSE_COLOR[e.command.supply];
+      x.fillStyle = SCALE[DOSE_FACTOR[e.command.supply]][2];
       x.fillRect(X, e.auto ? h - 5 : 0, 1.5, 5);
     }
   }

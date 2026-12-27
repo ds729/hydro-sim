@@ -5,7 +5,7 @@
 import { cropSpec, type FarmCommand, type FarmEvent, type FarmState, type SimEvent, type SimState } from '../sim';
 import type { Msg } from './bubble';
 import { farmRow } from './farmlog';
-import { adviceHtml, commandText, eventStyle, eventText, hypoxiaHtml } from './journal';
+import { adviceHtml, commandText, eventClass, eventText, hypoxiaHtml } from './journal';
 
 export interface FeedSinks {
   bubble(m: Msg): void;
@@ -94,8 +94,8 @@ export class Feed {
           // 自動の操作は続けて起きたら1つにまとめて数える
           this.sinks.notice('⚙', `自動（行${(e.rule ?? 0) + 1}）：${commandText(e.command)}`, { cls: 'u', merge: 'auto' });
         } else {
-          const [cls, icon] = eventStyle(e), text = eventText(e);
-          this.sinks.notice(icon, text, { cls, merge: text });
+          const text = eventText(e);
+          this.sinks.notice('', text, { cls: eventClass(e), merge: text });
         }
       }
     }

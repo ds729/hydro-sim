@@ -114,7 +114,10 @@ b.ok,.tv.ok>b{color:var(--okt)}b.ng{color:var(--ngt)}
 #gs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;white-space:nowrap;font-size:12px;line-height:1.5;color:var(--mu);font-variant-numeric:tabular-nums}#gs b{display:block;color:var(--fg);font-weight:600}
 #tip{margin:12px 0;padding:10px 14px;border-radius:14px;font-size:14px;background:color-mix(in srgb,var(--ok) 13%,var(--pn))}#tip b{display:block;font-size:15px}#tip.wa{background:color-mix(in srgb,var(--wa) 16%,var(--pn))}#tip.ng{background:color-mix(in srgb,var(--ng) 16%,var(--pn))}
 #gh{display:grid;gap:8px;margin-bottom:14px;font-size:14px}#gh>div{display:grid;grid-template-columns:36px 1fr 44px;align-items:center;gap:8px}#gh b{text-align:right;font-variant-numeric:tabular-nums}
-#ch,#tch{display:block;width:100%;height:120px;margin:10px 0 8px}#tch{height:clamp(200px,42vh,380px)}
+#ch{display:block;width:100%;height:120px;margin:10px 0 8px}
+/* 記録の推移：要因ごとに1段 */
+.lane{margin-top:8px}.lane canvas{display:block;width:100%;height:clamp(84px,14vh,140px);color:var(--mu)}.lh{display:flex;align-items:baseline;gap:8px;padding:8px 14px 6px;font-size:15px}.lh i{width:14px;height:4px;border-radius:2px;align-self:center}.lh b{font-size:18px;line-height:1.3;font-variant-numeric:tabular-nums}.lh small{margin-left:auto}
+#tax{display:flex;justify-content:space-between;margin:4px 0 10px;font-size:12px;color:var(--mu)}#tax i{flex:1;font-style:normal;text-align:center;white-space:nowrap}
 .lg{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mu)}.lg i{width:14px;height:4px;border-radius:2px;margin-left:10px}.lg i:first-child{margin-left:0}.l-ec{background:#2f9e5b}.l-ph{background:#3b82d6}.l-wa{background:#d98a1a}.lg .l-ni{height:12px;background:rgba(110,120,150,.25)}
 .ln{margin-top:8px;font-size:12px}
 
@@ -130,10 +133,13 @@ b.ok,.tv.ok>b{color:var(--okt)}b.ng{color:var(--ngt)}
 #act .seg{background:var(--pn)}#act .seg button.on{background:var(--ac)!important;color:var(--on);box-shadow:none}#act :is(.g,.wd) button,#act .wd,#cr button{background:var(--pn)}
 #qa{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 14px;padding:0 4px}#qa div{display:flex;gap:6px}#qa button{flex:1;background:var(--pn)}#fps{float:right;font-weight:500;font-variant-numeric:tabular-nums}
 .gl{display:flex;align-items:center;min-height:48px;margin-bottom:8px;padding:0 16px;border-radius:12px;background:var(--pn);color:var(--fg);text-decoration:none;font-weight:600}
-/* 日誌 */
+/* 日誌：日ごとの板に、朝の記録（.jm）と出来事（.jn）。.jn は帳簿の記録でも使う */
+.card{border-radius:14px;background:var(--pn);overflow:hidden}
+.jm{display:grid;grid-template-columns:repeat(4,1fr);padding:10px 14px;font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}.jm b{font-size:18px;line-height:1.35;color:var(--fg)}.jm .wa b,.lh b.wa{color:var(--wat)}.jm .ng b,.lh b.ng{color:var(--ngt)}
+.jd .jn{display:grid;grid-template-columns:44px 1fr;gap:10px;margin:0;border-radius:0;font-size:15px}.jd .jh{line-height:23px;font-variant-numeric:tabular-nums}.jd .jn.u{grid-template-columns:auto 1fr}.jd .jn+.jn,.jd .jm+.jn{border-top:1px solid var(--ln)}
 .jn{padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--pn);line-height:1.55;font-size:14px}.jn small{color:var(--mu)}.jn .jb,.gdb .jb{display:inline;margin-left:6px}
 .jw{margin-top:4px}.jw i{font-style:normal;font-size:12px;font-weight:700;color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:6px;padding:1px 6px;margin-right:6px}
-summary{cursor:pointer;color:var(--ac);font-weight:600;padding:10px 0}
+summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 .jn.o{background:color-mix(in srgb,var(--wa) 12%,var(--pn))}.jn.ng{background:color-mix(in srgb,var(--ng) 12%,var(--pn))}.jn.u{background:color-mix(in srgb,var(--au) 9%,var(--pn))}
 /* 図鑑・課題 */
 .zl{font-size:14px}.ze{padding:14px;margin-bottom:8px;border-radius:14px;background:var(--pn)}.ze p{margin:6px 0}.ze>b{font-size:16px}.ze.un>b{color:var(--mu)}
@@ -241,7 +247,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #tabs{left:0;right:auto;top:0;bottom:0;width:var(--lw);height:auto;padding:4px 0 4px max(4px,env(safe-area-inset-left,0px));flex-direction:column;background:none;border:0}
   #tabs::before{content:'';position:absolute;inset:4px 0 4px max(4px,env(safe-area-inset-left,0px));border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
   #tabs button{height:auto;padding:0}#tabs .nw::after{top:calc(50% - 22px)}
-  #pg{left:0;right:0;bottom:calc(-1*env(safe-area-inset-bottom,0px));padding-left:var(--lw);padding-right:max(6px,env(safe-area-inset-right,0px))}#pgh h1{font-size:22px}
+  #pg{left:0;right:0;bottom:calc(-1*env(safe-area-inset-bottom,0px));padding-left:var(--lw);padding-right:max(6px,env(safe-area-inset-right,0px))}#pgh{display:flex;align-items:center;gap:14px}#pgh h1{font-size:22px;white-space:nowrap}#pgh .seg{flex:1;margin:0}
   #fat i{display:none}.th>b:first-child{white-space:normal;line-height:1.35}
   [data-look="panel"] #bar{border-radius:14px;border-top:0;padding-top:4px}[data-look="panel"] #mt{padding:0}
   [data-look="panel"] #tls{padding:0}

@@ -32,8 +32,8 @@ const SUPPLY_NAME: Record<DoseSupply, string> = { fertilizer: '肥料', water: '
 const STEP: Record<Factor, number> = { ec: 0.05, ph: 0.05, water: 0.05 };
 const AMOUNT_STEP: Record<DoseSupply, number> = { fertilizer: 5, water: 0.1, phDown: 1, phUp: 1 };
 
-/** 経過時間（分）の表示（Day 3 14:25） */
-export const minuteText = (m: number) => `Day ${Math.floor(m / 1440) + 1} ${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/** 経過時間（分）の表示（3日目 14:25） */
+export const minuteText = (m: number) => `${Math.floor(m / 1440) + 1}日目 ${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /** 資材と量の表示（肥料 10mL・pHダウン剤 1回） */
 export const doseText = (supply: DoseSupply, amount: number) => `${SUPPLY_NAME[supply]} ${+amount.toFixed(2)}${SUPPLIES[supply].unit}`;
