@@ -30,6 +30,8 @@ export interface MeterView {
   ahead?: Record<Factor, number> | null;
   /** 読みが止まっている（停電でセンサが止まった） */
   stale?: boolean;
+  /** まだ一度も測っていない（値の代わりに「—」） */
+  none?: boolean;
   /** メーターに添える説明（押したときに何が起きるかなど） */
   title?: string;
 }
@@ -55,12 +57,13 @@ export class Meters {
   update(v: MeterView): void {
     for (const [k, label, unit, lo, hi] of METERS) {
       const p = this.parts.get(k)!, x = v.values[k], b = v.bands[k], a = v.ahead?.[k];
-      const val = x.toFixed(2), ah = a !== undefined && a.toFixed(2) !== val ? a.toFixed(2) : '';
-      const state = b ? bandState(x, b) : 'ok', track = bandTrack(b, lo, hi);
+      const val = v.none ? '—' : x.toFixed(2), ah = a !== undefined && a.toFixed(2) !== val ? a.toFixed(2) : '';
+      const state = b && !v.none ? bandState(x, b) : 'ok', track = bandTrack(b, lo, hi);
       const key = [val, ah, state, track, v.stale, v.title].join('|');
       if (key === p.key) continue;
       p.key = key;
       p.track.style.background = track;
+      p.now.style.display = v.none ? 'none' : '';
       p.now.style.left = pct(x, lo, hi).toFixed(1) + '%';
       p.ahead.style.display = ah ? 'block' : 'none';
       if (ah) p.ahead.style.left = pct(a!, lo, hi).toFixed(1) + '%';
@@ -69,7 +72,7 @@ export class Meters {
       p.btn.classList.toggle('ng', state === 'ng');
       p.btn.classList.toggle('stale', !!v.stale);
       const where = state === 'ok' ? '適正帯の中' : state === 'wa' ? '適正帯の外（品質が下がり始める）' : '大きく外れている';
-      const text = `${label} ${val}${unit}${ah ? `（混ざりきると ${ah} の見込み）` : ''}・${b ? where : '帯なし'}${v.stale ? '・停電でセンサが止まり、停電の前の読み' : ''}`;
+      const text = v.none ? `${label}：まだ測っていない` : `${label} ${val}${unit}${ah ? `（混ざりきると ${ah} の見込み）` : ''}・${b ? where : '帯なし'}${v.stale ? '・停電でセンサが止まり、停電の前の読み' : ''}`;
       p.btn.title = text + (v.title ? '\n' + v.title : '');
       p.btn.setAttribute('aria-label', text);
     }

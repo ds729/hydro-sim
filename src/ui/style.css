@@ -170,25 +170,30 @@ summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}.es :is(td,th){text-align:right}.es :is(td,th):first-child{text-align:left}.es th{color:var(--mu);font-weight:600}
 
 /* ---- 症状診断（#app.qm）：左上に問題（#qz）、操作盤に選択肢（#qb） */
-#qh,#qz,#qb,#fh,#fd,#fcp,.cap{display:none}
+#qh,#qz,#qb,#fh,#fsn,#fd,#fcp,.cap{display:none}#hx{display:contents}
 #app.qm :is(#qh,#qz){display:block}#app.qm #qb{display:grid;grid-template-columns:repeat(3,1fr)}#app.qm :is(#day,#crp,#mt,#dt,#tls,.gm){display:none}
-#app:is(.qm,.fm) #grb{height:12px;pointer-events:none}#app:is(.qm,.fm) #grb::before{display:none}
+#app:is(.qm,.fm) #grb{display:none}#app:is(.qm,.fm) #bar{padding-top:10px}
 #qz{align-self:stretch;font-size:14px}#qz p{margin:0 0 8px}#qz .ql{margin:0 0 10px;padding:0;list-style:none}#qz .ql small{display:inline;margin-left:6px}.qq{font-size:15px}.qr{font-weight:700;font-size:17px;margin-bottom:4px}.qr.ok{color:var(--okt)}.qr.ng,.qo{color:var(--ngt)}.qs{font-size:13px;color:var(--mu)}
 #qn{background:var(--ac)!important;color:var(--on)}
 #qb .tl{background:var(--bt)!important;padding:6px 2px;margin:3px;border-radius:16px}#qb .tl b{width:auto;height:auto;margin:0;background:none;font-size:22px;line-height:1.3}#qb .tl.ok{opacity:1;box-shadow:0 0 0 2.5px var(--okt)}#qb .tl.ng{opacity:1;box-shadow:0 0 0 2.5px var(--ngt)}
 
-/* ---- 経営（#app.fm）：左上に現金と棚カード（#fh）。操作盤のメーターは選んだ棚 */
+/* ---- 経営（#app.fm）：左上に現金と計器の時刻。操作盤はメーター（選んだ棚）と、トレイ（#fh）か養液の道具（.sol） */
 #app.fm :is(#fd,#fcp){display:flex}#app.fm #fh{display:block}#app.fm .cap{display:flex}#app.fm :is(#day,#crp,.gc){display:none}
 #clk :is(#fd,#qh){display:none}#app.fm #clk #fd,#app.qm #clk #qh{display:inline-flex}#app.qm #clk{font-size:16px;background:var(--pn);border-radius:12px;padding:4px 12px}
 #fcp{align-items:baseline;gap:8px;margin-top:-6px}#fcash{font-size:18px;font-variant-numeric:tabular-nums}
 /* 「測る」は行の右端に固定（文の長さで動かさない） */
-.cap{align-items:center;gap:10px;align-self:stretch;min-height:32px}#fat{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#fat i{font-style:normal}#fms{flex:none;min-height:32px;padding:2px 14px;font-size:14px;background:var(--pn)}#fms::after{content:'';position:absolute;inset:-6px}
-#fh{align-self:stretch}#frk{margin-bottom:8px}#frk:empty{display:none}
-.fr2{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}#ftr{display:grid;grid-template-columns:repeat(2,34px);gap:4px;flex:none}
-.ft{padding:0;width:34px;min-height:0;height:24px;border-radius:7px;overflow:hidden;display:grid;place-items:center;font-size:12px;line-height:1}
-.ft s{position:absolute;left:0;right:0;bottom:0;background:var(--tg)}.ft.empty{background:none;box-shadow:inset 0 0 0 1.5px var(--ln)}.ft.ripe{background:var(--wa);color:#3d2b00}.ft.dead{background:color-mix(in srgb,var(--ng) 40%,var(--pn));color:var(--ngt)}.ft.weak{box-shadow:inset 0 0 0 2px var(--wat)}
-.ft.sel{outline:2.5px solid var(--ac);outline-offset:1px;z-index:1}
-#fdi{flex:1;min-width:0;font-size:14px}#fdi em{font-style:normal;font-size:13px;font-weight:700}#fdi em.ok{color:var(--okt)}#fdi em.ng{color:var(--ngt)}#fda button{font-size:14px;line-height:1.35}.fa{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);min-height:40px}
+.cap{align-items:center;gap:10px;align-self:stretch;min-height:32px}#fat{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#fms,#frn{flex:none;min-height:32px;padding:2px 14px;font-size:14px;background:var(--pn)}#fms::after{content:'';position:absolute;inset:-6px}#fag,#frn{display:none}
+#app.fm.sol :is(#ftr,#fda),#app.fm:not(.sol) #tls{display:none}#app.fm.sol #fsn{display:block}
+#fsr{display:flex;gap:8px;margin:8px 0}#frk{flex:1}#frk .cur{color:var(--ac)}#fem{padding:0 12px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#ftr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+/* トレイ1枚：名前・状態・育ち具合の帯。中身を書き換えても押せるように、押す相手は常にボタン */
+.ft{height:52px;padding:6px 7px;overflow:hidden;font-size:12px;line-height:1.4;text-align:left;font-variant-numeric:tabular-nums}.ft *{pointer-events:none}.ft b{display:block;letter-spacing:-.05em;white-space:nowrap}.ft small{font-size:12px;line-height:1.4;font-weight:400;opacity:1;color:var(--mu);white-space:nowrap}
+.ft s{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--ln)}.ft s i{display:block;height:100%;background:var(--ac)}
+.ft.empty{background:none!important;box-shadow:inset 0 0 0 1.5px var(--ln)}.ft.ripe{background:color-mix(in srgb,var(--wa) 32%,var(--pn))!important}.ft.dead{background:color-mix(in srgb,var(--ng) 24%,var(--pn))!important}:is(.ft.ripe,.ft.dead) small{color:var(--fg)}.ft.weak small{color:var(--wat)}.ft.weak s i{background:var(--wa)}
+.ft.sel{outline:2.5px solid var(--ac);outline-offset:0;z-index:1}
+#fda{display:flex;align-items:center;gap:8px;min-height:52px;margin-top:8px}#fda p{flex:1;min-width:0;margin:0;font-size:15px;line-height:1.35}#fda p small{font-size:12px;line-height:1.4}#fda>button{padding:8px 12px;white-space:nowrap}
+.fsw{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fsw button{min-height:44px;padding:4px 0;font-size:12px;line-height:1.35;white-space:nowrap}.fsw b{letter-spacing:-.04em}.fsw small{font-size:12px;line-height:1.35}.fsw .fe2{display:none}
+#fsn{box-sizing:border-box;min-height:55px;padding:10px 6px 0;font-size:13px}
 
 /* ---- 下の吹き出し（#gd）：案内・観察メモ・警報・結果 */
 #gd{display:none;position:absolute;flex-direction:column;box-sizing:border-box;max-width:var(--cw);margin:0 auto;padding:14px 16px 12px;border-radius:22px;background:var(--pn);box-shadow:0 8px 30px var(--sh);z-index:4;font-size:15px;animation:rise .28s var(--ease);--sp:var(--okt)}
@@ -227,24 +232,24 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 [data-look="panel"] #tabs{border-top-color:#465553}
 
 /* ---- スマホ縦：左上は横いっぱい。経営の棚カードは高さを抑える */
-@media(max-width:720px){#hud{right:18px;width:auto}#app.fm #hud{max-height:52%;overflow-y:auto}}
+@media(max-width:720px){#hud{right:18px;width:auto}}
 /* ---- 横向きスマホ：左端にタブ、その右に日数とメーター、右端に道具を置き、3D に画面の高さを全部使う（main.ts の LAND と同じ条件）。経営は棚カードが長いので、メーターは上の段。
    左右の列は端まで塗らず、角の丸い板に載せる（拡大した 3D が下に来ても読めるように）。--lw・--rw は画面の端から測った左右の列の幅 */
 @media(max-height:500px) and (min-aspect-ratio:4/3){
   :root{--cw:440px;--lw:calc(58px + max(4px,env(safe-area-inset-left,0px)));--rw:calc(72px + max(6px,env(safe-area-inset-right,0px)))}
   #hud{right:auto;width:186px;left:calc(var(--lw) + 8px);top:6px;max-height:calc(100% - 12px)}
-  #app:is(.qm,.fm) #hud{width:220px}#app.fm #hud{max-height:calc(100% - 12px);overflow-y:auto}
+  #app.qm #hud{width:220px}#app.fm #hud{width:216px}
   #clk{font-size:20px}#cn{font-size:13px}#crp .bar{margin-top:4px}
   /* 左上の札はメーターの下から（メーターは #bar にあるので、その高さを空ける） */
   #crp{margin-bottom:152px}
   /* メーター（縦に3つ）。詳細は右へ広がって下へ開く */
   #bar{left:calc(var(--lw) + 8px);right:auto;top:64px;bottom:auto;transform:none;display:flex;flex-direction:column;width:186px;padding:2px 6px 0;border-radius:16px;box-shadow:0 2px 10px var(--sh)}
   #mt{grid-template-columns:1fr;gap:0}
-  #app.dto #bar,#app.fm #bar{width:min(400px,calc(100% - var(--lw) - var(--rw) - 240px))}#app:is(.dto,.fm) #mt{grid-template-columns:repeat(3,1fr)}
+  #app.dto #bar,#app.fm #bar{width:min(400px,calc(100% - var(--lw) - var(--rw) - 240px))}#app:is(.qm,.fm) #bar{padding:2px 6px 4px}#app:is(.dto,.fm) #mt{grid-template-columns:repeat(3,1fr)}
   #app.fm #bar{left:auto;right:calc(var(--rw) + 8px);top:6px}
   #bar>*{flex:none}.mt{padding:1px 6px 5px;min-height:44px}.mk{margin-top:4px}
   #grb{order:3;height:12px}#grb::before{top:3px;height:4px}#grb::after{inset:-2px 0 -14px}
-  #dti{padding-top:8px}#app.qm #bar{background:none;box-shadow:none;border:0}#app:is(.qm,.fm) #grb{height:4px}#app.qm #grb{display:none}
+  #dti{padding-top:8px}#app.qm #bar{background:none;box-shadow:none;border:0}
   #gd{max-width:min(360px,100%);margin-right:0}
   /* 右の道具・診断の選択肢 */
   #tls,#qb{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));bottom:calc(4px + env(safe-area-inset-bottom,0px));right:max(6px,env(safe-area-inset-right,0px));width:72px;padding:0;align-content:space-evenly;gap:0;background:var(--pn);border-radius:16px;box-shadow:0 2px 10px var(--sh)}
@@ -255,10 +260,19 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #tabs::before{content:'';position:absolute;inset:4px 0 4px max(4px,env(safe-area-inset-left,0px));border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
   #tabs button{height:auto;padding:0}#tabs .nw::after{top:calc(50% - 22px)}
   #pg{left:0;right:0;bottom:calc(-1*env(safe-area-inset-bottom,0px));padding-left:var(--lw);padding-right:max(6px,env(safe-area-inset-right,0px))}#pgh{display:flex;align-items:center;gap:14px}#pgh h1{font-size:22px;white-space:nowrap}#pgh .seg{flex:1;margin:0}
-  #fat i{display:none}.th>b:first-child{white-space:normal;line-height:1.35}
+  /* 経営：左の列にトレイ（2列×4段）と操作、右に養液の道具。現金の右に棚の切り替えと「測る」。警報・目標の札はメーターの段の下 */
+  #app.fm #fcp{height:44px;margin-top:-8px}#fmo,#fat,#fsr,#app.fm.sol #fsn{display:none}#fcash{font-size:17px}
+  #app.fm .cap{position:absolute;right:0;top:25px;gap:6px}#fms,#frn{min-height:44px;padding:2px 0;width:62px;line-height:1.25}#frn{width:44px}#frn:not(:empty),#fag{display:block}#fag{font-size:11px;line-height:1.2;white-space:nowrap}
+  #app.fm #fh{position:fixed;left:calc(var(--lw) + 8px);top:calc(78px + env(safe-area-inset-top,0px));width:216px;max-height:calc(100% - 82px - env(safe-area-inset-top,0px));box-sizing:border-box;overflow-y:auto;padding:6px;border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
+  #ftr,#app.fm.sol #ftr{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ft{height:44px;padding:4px 8px}.ft s{height:4px}
+  #fda,#app.fm.sol #fda{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;min-height:84px}#fda p{flex:0 0 100%}#fda>button{flex:1;padding:0}
+  .fsw{grid-template-columns:1.25fr 1.25fr 1fr;gap:4px}.fsw .fe2{display:block;grid-column:span 2;font-size:13px}
+  #app.fm:not(.sol) #tls{display:grid}
+  #app.fm #hx{position:absolute;left:calc(100% + 8px);top:56px;display:flex;flex-direction:column;gap:6px;width:min(300px,calc(100vw - var(--lw) - var(--rw) - 240px))}
+  .th>b:first-child{white-space:normal;line-height:1.35}
   [data-look="panel"] #bar{border-radius:14px;border-top:0;padding-top:4px}[data-look="panel"] #mt{padding:0}
   [data-look="panel"] #tls{padding:0}
 }
-/* 高さの足りない横向き（Safari の欄が出ているとき・小さい iPhone）は値段を省く */
-@media(max-height:365px) and (min-aspect-ratio:4/3){.tl em{display:none}#tls .tl b{width:40px;height:40px}}
+/* 高さの足りない横向き（Safari の欄が出ているとき・小さい iPhone）は値段とトレイの説明を省く */
+@media(max-height:365px) and (min-aspect-ratio:4/3){.tl em{display:none}#tls .tl b{width:40px;height:40px}.ft{height:40px}.ft::after{content:'';position:absolute;inset:-2px}#fda p small{display:none}#app.fm #fh{padding:4px 6px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

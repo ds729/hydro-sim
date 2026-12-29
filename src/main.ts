@@ -364,13 +364,13 @@ const farmFeed = new Feed(sinks);
 
 // 画面サイズ・部品の位置から、3D が部品に隠れない領域を決めてカメラを合わせ直す
 let viewKey = '';
-/** 横向きスマホの 3D の領域の候補（l はタブの右、r は道具の左、b は画面の下の端、bar は経営のメーターの段の下の端）。
- *  栽培は左上の列の右で高さいっぱい。右下の丸いボタンは建物の角の外に来るので空けない */
+/** 横向きスマホの 3D の領域の候補（l はタブの右、r は道具の左、b は画面の下の端、bar は経営のメーターの段と札の下の端）。
+ *  栽培と経営は左の列の右で高さいっぱい。右下の丸いボタンは建物の角の外に来るので空けない */
 function landSafes(hud: DOMRect, l: number, r: number, b: number, bar: number): Rect[] {
   const side: Rect = [hud.right + 6, bar + 6, r - 6, b - 6];
   const top = Math.max(hud.bottom, bar) + 4;
   // 左上の札が画面の下まで届くときは、札の下の候補はない
-  return mode === 'grow' || top > b - 80 ? [side] : [side, [l + 4, top, r - 6, b - 6]];
+  return mode !== 'quiz' || top > b - 80 ? [side] : [side, [l + 4, top, r - 6, b - 6]];
 }
 
 function layout() {
@@ -382,8 +382,10 @@ function layout() {
   // 下に出す物（吹き出し・通知・丸いボタン）の下の端：操作盤の上。横向きスマホは画面の下で、左の端がタブの右、右の端が道具（診断は選択肢）の左
   const floor = land ? h : bb.top, right = land ? w - box(mode === 'quiz' ? 'qb' : 'tls').left : 0, left = land ? box('tabs').right : 0;
   const gd = $('gd').style, nt = $('nt').style, fab = $('fab').style;
+  // 横向きの経営は、上のメーターの段の下に警報・目標の札が並ぶ
+  const hx = box('hx'), bar = mode === 'farm' ? Math.max(bb.bottom, hx.height ? hx.bottom : 0) : 0;
   // 横向きの吹き出しは左上の列と丸いボタンの間（狭ければ列に重ねる。経営はメーターの段の下まで）
-  const beside = hb.right + 8, gl = land && w - right - 98 - beside >= 300 ? beside : left + 12;
+  const beside = hb.right + 8, gl = land && w - right - 98 - beside >= 280 ? beside : left + 12;
   Object.assign(gd, { left: gl + 'px', right: right + (land ? 98 : 12) + 'px', bottom: h - floor + 12 + 'px', maxHeight: floor - (land ? (mode === 'farm' ? bb.bottom + 20 : 24) : 60) + 'px' });
   // 引き出しを開いて上に読める高さが残らないときは、吹き出しを引っ込める（閉じると戻る）
   app.classList.toggle('gdno', $('dt').offsetHeight > 0 && (land || floor < 280));
@@ -391,15 +393,15 @@ function layout() {
   // 吹き出しを出している間は、丸いボタンと通知をその上に逃がす（PC は吹き出しの幅が狭いので重ならない）
   const clash = !land && gb.height > 0 && gb.right > w - right - 96, base = clash ? over : phone ? floor : land ? h : bb.bottom;
   Object.assign(fab, { right: right + 14 + 'px', bottom: h - base + 14 + 'px' });
-  // 逃がした先が左上の札に重なるなら、カメラ、次に速度の順で隠す（吹き出しを読む間と、引き出しを開いている間だけ）
-  const lifted = clash ? gb.right > hb.right - 90 : phone && $('dt').offsetHeight > 0;
+  // 逃がした先が左上の札に重なるなら、カメラ、次に速度の順で隠す（吹き出しを読む間・引き出しを開いている間・小さい画面で札が出ている間）
+  const lifted = clash ? gb.right > hb.right - 90 : phone;
   const room = base - (lifted && hb.right > w - right - 96 ? hb.bottom : 0);
   $('cmw').classList.toggle('no', room < 146);
   $('fab').classList.toggle('no', room < 86);
   Object.assign(nt, { left: left + 14 + 'px', right: right + 96 + 'px', bottom: h - over + 14 + 'px' });
   // 引き出しで上に伸びても 3D の領域は変えない（上に重ねる）
   const top = bb.top + $('dt').offsetHeight;
-  const safes: Rect[] = land ? landSafes(hb, left, w - right, box('cv').bottom, mode === 'farm' ? bb.bottom : 0)
+  const safes: Rect[] = land ? landSafes(hb, left, w - right, box('cv').bottom, bar)
     : phone ? [[10, hb.bottom + 8, w - 10, top - 8]]
       // PC：HUD の右と、HUD の下（横長）の候補から大きく映る方。縦長の画面（iPad 縦など）では下が広くなる
       : [[hb.right + 10, 10, w - 90, top - 8], [10, hb.bottom + 8, w - 10, top - 8]];
@@ -460,7 +462,8 @@ const sheet = new Sheet($('dt'), $('dti'), [$('grb'), $('mt')], {
   },
 });
 $('grb').onclick = () => sheet.toggle();
-onMeter(() => sheet.toggle());
+// 経営はメーターを押すと養液の道具に替える（詳細の引き出しは栽培だけ）
+onMeter(() => { if (mode === 'farm') farm.showSolution(true); else sheet.toggle(); });
 // 3D を押した（動かしたのではない）ときに栽培槽に当たれば開閉する。経営モードはトレイに当たれば選ぶ。
 // 回す・拡大で見え方を変えてあるときは、2回押すと元に戻す（2回目を待つあいだ、1回押しの動きを少し遅らせる）
 {
@@ -469,7 +472,7 @@ onMeter(() => sheet.toggle());
   const tap = (x: number, y: number) => {
     if (mode === 'grow' && view.hitsTank(x, y)) sheet.toggle();
     else if (mode === 'farm') {
-      // 経営モード：3D のトレイを押して選ぶ（棚カードと同じ選び方）
+      // 経営モード：3D のトレイを押して選ぶ（操作盤のトレイと同じ選び方）
       const t = view.hitsTray(x, y, farm.state.racks.length);
       if (t) { farm.select(t.rack, t.slot); dirty = true; }
     }
