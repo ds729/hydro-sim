@@ -375,6 +375,9 @@ function landSafes(hud: DOMRect, l: number, r: number, b: number, bar: number): 
   return mode !== 'quiz' || top > b - 80 ? [side] : [side, [l + 4, top, r - 6, b - 6]];
 }
 
+/** 左右の端の、時計・カメラ・電波の帯のために空ける幅（px。iPhone Duo は縦でも片側だけに付く。左右は別の値） */
+const inset = (side: 'l' | 'r') => parseFloat(getComputedStyle(app).getPropertyValue('--s' + side)) || 0;
+
 function layout() {
   // 部品の位置は #app の中の座標で測る（画面いっぱいに描く iOS アプリでは、時計の下に空ける余白のぶん #app が下にずれている）
   const w = app.clientWidth, h = app.clientHeight, o = app.getBoundingClientRect();
@@ -383,8 +386,8 @@ function layout() {
   const bb = box('bar');
   // 下に出す物（吹き出し・通知・丸いボタン）の下の端：操作盤の上。横向きスマホは画面の下で、左の端がタブの右、右の端が道具（診断は選択肢）の左。
   // 横長の大きい画面はタブの上で、右の端が操作盤の左
-  const floor = land ? h : wide ? box('tabs').top : bb.top, left = land ? box('tabs').right : 0;
-  const right = land ? w - box(mode === 'quiz' ? 'qb' : 'tls').left : wide ? w - bb.left : 0;
+  const floor = land ? h : wide ? box('tabs').top : bb.top, left = land ? box('tabs').right : inset('l');
+  const right = land ? w - box(mode === 'quiz' ? 'qb' : 'tls').left : wide ? w - bb.left : inset('r');
   // 引き出しを開いて上に読める高さが残らないときは、吹き出しを引っ込める（閉じると戻る）
   const away = !wide && $('dt').offsetHeight > 0 && (land || floor < 280);
   app.classList.toggle('gdno', away);
@@ -414,10 +417,10 @@ function layout() {
   const top = bb.top + $('dt').offsetHeight;
   const safes: Rect[] = land ? landSafes(hb, left, w - right, box('cv').bottom, bar)
     // 日数と札は操作盤の中にあるので、操作盤の左を高さいっぱい
-    : wide ? [[12, 10, w - right - 12, floor - 8]]
-    : phone ? [[10, hb.bottom + 8, w - 10, top - 8]]
+    : wide ? [[left + 12, 10, w - right - 12, floor - 8]]
+    : phone ? [[left + 10, hb.bottom + 8, w - right - 10, top - 8]]
       // PC：HUD の右と、HUD の下（横長）の候補から大きく映る方。縦長の画面（iPad 縦など）では下が広くなる
-      : [[hb.right + 10, 10, w - 90, top - 8], [10, hb.bottom + 8, w - 10, top - 8]];
+      : [[hb.right + 10, 10, w - right - 90, top - 8], [left + 10, hb.bottom + 8, w - right - 10, top - 8]];
   // 3D は時計とホームバーの下まで画面いっぱいに描く（#cv は #app より上下に大きい）ので、領域をその座標に直す。
   // 描画の大きさを変えるのは重いので、変わったときだけ
   const cv = box('cv'), at = safes.map(([a, b, c, d]) => [a - cv.x, b - cv.y, c - cv.x, d - cv.y].map(Math.round) as Rect);
@@ -465,7 +468,8 @@ const sheet = new Sheet($('dt'), $('dti'), [$('grb'), $('mt')], {
     // 操作盤のほかの段（つまみ・メーター・道具）と余白を除いた残り
     const bar = $('bar'), st = getComputedStyle(bar), rest = parseFloat(st.paddingTop) + parseFloat(st.paddingBottom)
       + [...bar.children].reduce((a, c) => a + (c.id === 'dt' ? 0 : (c as HTMLElement).offsetHeight), 0);
-    return bar.getBoundingClientRect().bottom - app.getBoundingClientRect().top - rest - 24;
+    // 上は日数の行まで（半分だけ隠れると崩れて見える）
+    return bar.getBoundingClientRect().bottom - app.getBoundingClientRect().top - rest - 48;
   },
   onChange: open => {
     app.classList.toggle('dto', open);

@@ -11,6 +11,7 @@
   --ac:#2f8a5b;--on:#fff;--ok:#4fae74;--wa:#d99a1c;--ng:#d9604a;--okt:#26794e;--wat:#966300;--ngt:#bf402b;--au:#2f6cbd;
   --tk:#e6e0d3;--tw:#f0dfb4;--tg:#93cda9;--sh:rgba(50,40,20,.14);
   --t-fertilizer:#c07c14;--t-water:#1f86a6;--t-phDown:#c94862;--t-phUp:#3f63bd;--t-solution:#67765a;
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
   --tab:54px;--cw:560px;--spring:cubic-bezier(.34,1.4,.64,1);--ease:cubic-bezier(.22,.8,.3,1);
   color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -58,7 +59,7 @@ button small{color:inherit;opacity:.8;font-weight:500}
 @keyframes rise{from{transform:translateY(16px);opacity:0}}
 
 /* ---- 左上：日数と作物（#app の左上から） */
-#hud{position:absolute;left:18px;top:10px;width:300px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}
+#hud{position:absolute;left:calc(18px + var(--sl));top:10px;width:300px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}
 #hud>*{pointer-events:auto}
 #clk{font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}#clk b{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}#clk .ic{color:var(--mu)}
 #crp{margin-top:-6px}#cn{font-size:14px;white-space:nowrap}#crp .bar{width:170px;height:5px;margin-top:7px;background:color-mix(in srgb,var(--fg) 14%,transparent)}
@@ -89,7 +90,7 @@ b.ok,.tv.ok>b{color:var(--okt)}b.ng{color:var(--ngt)}
 #cm{right:100%;bottom:0;margin-right:10px}#cm button{min-width:112px;background:none;text-align:left}
 
 /* ---- 下の操作盤とタブ */
-#bar{position:absolute;left:50%;bottom:var(--tab);box-sizing:border-box;width:min(100%,var(--cw));transform:translateX(-50%);background:var(--pn);border-radius:26px 26px 0 0;padding:0 14px 8px;box-shadow:0 -6px 24px var(--sh);z-index:2}
+#bar{position:absolute;left:calc(50% + (var(--sl) - var(--sr))/2);bottom:var(--tab);box-sizing:border-box;width:min(100% - var(--sl) - var(--sr),var(--cw));transform:translateX(-50%);background:var(--pn);border-radius:26px 26px 0 0;padding:0 14px 8px;box-shadow:0 -6px 24px var(--sh);z-index:2}
 /* つまみ：見える棒は細く、押せる範囲は上に広げる */
 #grb{display:block;width:100%;min-height:0;height:22px;padding:0;background:none!important;border-radius:0;touch-action:none}#grb::before{content:'';position:absolute;left:50%;top:9px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--ln)}#grb::after{content:'';position:absolute;inset:-14px 0 -8px}#grb:active{transform:none!important}
 #mt{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;touch-action:none}
@@ -122,7 +123,7 @@ b.ok,.tv.ok>b{color:var(--okt)}b.ng{color:var(--ngt)}
 .ln{margin-top:8px;font-size:12px}
 
 /* ---- ページ（#pg。タブの上まで画面いっぱい） */
-#pg{position:absolute;inset:calc(-1*env(safe-area-inset-top,0px)) 0 var(--tab);display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);background:var(--b1);z-index:5}#app.po #pg{display:flex;animation:fade .15s}@keyframes fade{from{opacity:0}}
+#pg{position:absolute;inset:calc(-1*env(safe-area-inset-top,0px)) 0 var(--tab);display:none;flex-direction:column;padding:env(safe-area-inset-top,0px) var(--sr) 0 var(--sl);background:var(--b1);z-index:5}#app.po #pg{display:flex;animation:fade .15s}@keyframes fade{from{opacity:0}}
 #pgh,.ap{box-sizing:border-box;width:100%;max-width:680px;margin:0 auto;padding:0 16px}
 #pgh{flex:none;padding-top:8px;padding-bottom:10px}#pgh h1{margin:0 4px;font-size:28px;line-height:1.4}#pgh .seg{margin-top:8px}
 .bk{display:flex;align-items:center;gap:2px;padding:0 10px 0 0;background:none!important;color:var(--ac)}
@@ -235,7 +236,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 [data-look="panel"] #tabs{border-top-color:#465553}
 
 /* ---- スマホ縦：左上は横いっぱい。経営の棚カードは高さを抑える */
-@media(max-width:720px){#hud{right:18px;width:auto}}
+@media(max-width:720px){#hud{right:calc(18px + var(--sr));width:auto}}
 /* ---- 横向きスマホ：左端にタブ、その右に日数とメーター、右端に道具を置き、3D に画面の高さを全部使う（main.ts の LAND と同じ条件）。経営は棚カードが長いので、メーターは上の段。
    左右の列は端まで塗らず、角の丸い板に載せる（拡大した 3D が下に来ても読めるように）。--lw・--rw は画面の端から測った左右の列の幅 */
 /* スマホの縦：開いた詳細の下になる「自動運転中」の札は隠す */
@@ -293,7 +294,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
    上から日数と札（main.ts の dock が #hud を入れる）・メーター・詳細・道具。栽培は操作盤の高さを決めておき、札が出ても道具の位置を動かさない（縮むのは詳細だけで、足りない分は中を流す） */
 @media(min-width:900px) and (min-height:501px) and (min-aspect-ratio:6/5){
   :root{--ph:calc(100% - var(--tab) - 24px)}
-  #bar{left:auto;right:12px;top:12px;bottom:auto;transform:none;display:flex;flex-direction:column;width:372px;max-height:var(--ph);padding:12px 14px;border-radius:22px;box-shadow:0 2px 14px var(--sh);overflow-y:auto}
+  #bar{left:auto;right:max(12px,var(--sr));top:12px;bottom:auto;transform:none;display:flex;flex-direction:column;width:372px;max-height:var(--ph);padding:12px 14px;border-radius:22px;box-shadow:0 2px 14px var(--sh);overflow-y:auto}
   #app:is(.qm,.fm) #bar{padding:12px 14px}#app.dto #bar{height:min(var(--ph),720px)}#bar>*{flex:none}#grb{display:none}
   #hud{position:static;width:auto;padding:0 6px;margin-bottom:8px}#hud :is(#tg,#au){background:var(--bt)}#hud :is(#tg,#al,#au){box-shadow:none}#hud #al{box-shadow:0 0 0 1.5px var(--ngt)}#fms{background:var(--bt)}
   #bar>#dt{flex:1 1 0;min-height:0;height:auto!important;visibility:visible!important;overflow-y:auto;overscroll-behavior:contain}#app:not(.dto) #dt{display:none}
