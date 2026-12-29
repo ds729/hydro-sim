@@ -39,6 +39,11 @@ const PATHS = {
   stop: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',
   mail: '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>',
   box: '<path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/>',
+  // 経営の記録
+  basket: '<path d="M4 10h16l-2 9H6zM8 10l3-6M16 10l-3-6"/>',
+  truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.500" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/>',
+  bin: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
+  warn: '<path d="M12 4l9 16H3zM12 10v4.500M12 17.300v.2"/>',
   yen: '<path d="M6 4l6 8 6-8M12 12v8M7 13h10M7 17h10"/>',
 } as const;
 export type IconName = keyof typeof PATHS;

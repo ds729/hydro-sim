@@ -29,7 +29,7 @@ $('symptomTable').innerHTML = '<tr><th>状態</th><th>見た目</th><th>よく�
   + Object.values(SYMPTOMS).map(s => `<tr><td>${s.icon} ${s.label}<small>${s.name}</small></td><td>${s.look}</td><td>${s.natural}</td><td>${s.fix}</td></tr>`).join('');
 
 $('contracts').innerHTML = '<tr><th>取引先</th><th>作物</th><th>量</th><th>納品日</th></tr>'
-  + BUSINESS.contracts.map(c => `<tr><td>${c.name}</td><td>${short(CROPS[c.crop].name)}</td><td>${c.grams}g</td><td>毎週${WD[c.weekday]}（Day ${c.startDay} 以降）</td></tr>`).join('');
+  + BUSINESS.contracts.map(c => `<tr><td>${c.name}</td><td>${short(CROPS[c.crop].name)}</td><td>${c.grams}g</td><td>毎週${WD[c.weekday]}（${c.startDay}日目から）</td></tr>`).join('');
 
 $('equipment').innerHTML = '<tr><th>設備</th><th>値段</th><th>効き目</th></tr>'
   + Object.values(BUSINESS.equipment).map(e => `<tr><td>${e.name}</td><td>${yen(e.price)}</td><td>${e.note ?? ''}</td></tr>`).join('');

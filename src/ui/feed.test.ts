@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand, createFarm, setRules, startScenario, templateRules, tick, type SimState } from '../sim';
+import { applyCommand, applyFarmCommand, createFarm, farmTick, setRules, startScenario, templateRules, tick, type SimState } from '../sim';
 import { BubbleQueue, type Msg } from './bubble';
-import { Feed, farmRoute, growRoute, splitIcon } from './feed';
+import { logHtml } from './farmlog';
+import { Feed, farmRoute, growRoute } from './feed';
 
 /** 受け口の代わり：吹き出しと通知を貯める */
 function sinks() {
-  const bubbles: Msg[] = [], notices: { icon: string; text: string; merge?: string }[] = [];
-  return { bubbles, notices, bubble: (m: Msg) => bubbles.push(m), notice: (icon: string, text: string, o?: { merge?: string }) => notices.push({ icon, text, merge: o?.merge }) };
+  const bubbles: Msg[] = [], notices: { text: string; merge?: string }[] = [];
+  return { bubbles, notices, bubble: (m: Msg) => bubbles.push(m), notice: (text: string, o?: { merge?: string }) => notices.push({ text, merge: o?.merge }) };
 }
 
 const msg = (key: string, prio: number): Msg => ({ key, prio, speaker: '', tone: 'memo', pages: [''] });
@@ -85,7 +86,7 @@ describe('記録の振り分け（v1.2 区切り5）', () => {
     setRules(s, templateRules(s.crop.id));
     for (let i = 0; i < 24; i++) tick(s);
     feed.grow(s);
-    expect(out.notices.some(x => x.merge === 'auto' && x.icon === '⚙')).toBe(true);
+    expect(out.notices.some(x => x.merge === 'auto' && x.text.startsWith('自動'))).toBe(true);
   });
 
   it('経営：申し出は受ける・断るのボタンつきの吹き出しで、押すと sim に答えを送る', () => {
@@ -100,8 +101,14 @@ describe('記録の振り分け（v1.2 区切り5）', () => {
     expect(sent).toEqual([{ type: 'accept', offer: 'deli' }]);
   });
 
-  it('文の先頭の絵文字を通知のアイコンに分ける', () => {
-    expect(splitIcon('🌱 ラディッシュを播いた', '📒')).toEqual(['🌱', 'ラディッシュを播いた']);
-    expect(splitIcon('総菜店の申し出を断った', '📒')).toEqual(['📒', '総菜店の申し出を断った']);
+  it('経営の記録は日ごとにまとめ、同じ時刻の同じ操作を1件に数える', () => {
+    const f = createFarm();
+    for (let i = 0; i < 3; i++) applyFarmCommand(f, { type: 'sow', rack: f.racks[0].id, slot: i, crop: 'radish' });
+    for (let i = 0; i < 24; i++) farmTick(f);
+    applyFarmCommand(f, { type: 'sow', rack: f.racks[0].id, slot: 3, crop: 'pea' });
+    const html = logHtml(f);
+    expect(html.indexOf('2日目（火）')).toBeGreaterThan(-1);
+    expect(html.indexOf('1日目（月）')).toBeGreaterThan(html.indexOf('2日目（火）'));
+    expect(html).toContain('ラディッシュを播いた ×3');
   });
 });

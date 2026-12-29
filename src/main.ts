@@ -357,7 +357,7 @@ function slowOnAlarm(log: readonly { kind: string }[], from: number, fs: { outag
 // 記録の新しい分を吹き出し（観察メモ・申し出）と通知（操作・朝の記録など）に振り分ける。栽培と経営で別に数える（初めての観察メモで時間を止めるため）
 const sinks = {
   bubble: (m: Parameters<typeof bubble.push>[0]) => bubble.push(m),
-  notice: (icon: string, text: string, o?: { cls?: string; merge?: string }) => notices.push(icon, text, o),
+  notice: (text: string, o?: { cls?: string; merge?: string }) => notices.push(text, o),
 };
 const growFeed = new Feed({ ...sinks, quiet: () => !!task && guide.running });
 const farmFeed = new Feed(sinks);
@@ -506,7 +506,7 @@ registerApps([
   { id: 'journal', tab: 'log', label: '日誌', visible: () => mode === 'grow', open: () => showApp('journal') },
   { id: 'trend', tab: 'log', label: '推移', visible: () => mode === 'grow', open: () => showApp('trend') },
   { id: 'farm', tab: 'log', label: '今月', visible: () => mode === 'farm', open: () => { farm.update(); showApp('farm'); } },
-  { id: 'book', tab: 'log', label: '損益・設備', visible: () => mode === 'farm', open: () => farm.openBook('pl') },
+  ...([['pl', '損益'], ['est', '見込み'], ['equip', '設備']] as const).map(([id, label]) => ({ id, tab: 'log' as const, label, visible: () => mode === 'farm', open: () => farm.openBook(id) })),
   { id: 'tasks', tab: 'tasks', label: '課題', visible: () => true, open: () => openTasks(startTask, task?.id ?? null) },
   { id: 'zukan', tab: 'zukan', label: '図鑑', visible: () => true, open: () => openZukan() },
   { id: 'settings', tab: 'more', label: 'その他', visible: () => true, open: () => { $('rub').innerHTML = rules.linkHtml(); showApp('settings'); } },
@@ -524,7 +524,7 @@ if (saved) {
   setMode(saved.mode);
   setSpeed(saved.speed);
   if (task && scenarioById(task.id).guide) guide.start();
-  notices.push('', '前回の続きから');
+  notices.push('前回の続きから');
 } else if (!guided && noRecords()) startTask(SCENARIOS_FIRST);
 
 /** 続きを保存する。裏に回ったとき・閉じるとき（スマホは裏で OS に閉じられることがある）と、遊んでいる間は 5 秒ごと */
@@ -633,7 +633,7 @@ Object.assign(window, {
     tab(id: TabId) { openTab(id); },
     /** ページ：page('journal')・page('rules') など。page(null) で閉じる */
     page(id: string | null) {
-      if (id === null) closePage(); else if (id === 'rules') rules.open(); else if (id === 'book') farm.openBook('pl');
+      if (id === null) closePage(); else if (id === 'rules') rules.open(); else if (id === 'book' || id === 'pl') farm.openBook('pl'); else if (id === 'est' || id === 'equip') farm.openBook(id);
       else if (id === 'tasks') openTasks(startTask, task?.id ?? null); else if (id === 'zukan') openZukan(); else showApp(id as Parameters<typeof showApp>[0]);
     },
     renderInfo() { return { ...view.renderer.info.render }; },

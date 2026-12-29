@@ -163,10 +163,11 @@ summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 .rr{border-radius:14px;padding:12px 14px;margin:8px 0;background:var(--pn)}.rr.off{opacity:.55}.rl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}.rl label{display:flex;align-items:center;gap:6px;font-weight:700;min-height:44px}.rl input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
 .rl select,.rl input[type=number]{font:inherit;font-size:16px;color:var(--fg);background:var(--bt);border:0;border-radius:10px;min-height:44px;padding:4px 8px}.rl input[type=number]{width:4.6em;box-sizing:border-box}.rw{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.rl button{display:grid;place-items:center;width:44px;padding:0;margin:0 -8px 0 0;background:none;color:var(--mu)}.rl small{flex:1;text-align:right}.rb{margin-top:10px}
 /* 経営の帳簿 */
-#fsum{padding:12px 14px;border-radius:14px;background:var(--pn);margin-bottom:8px}#fsum table{width:100%}#fsum td:last-child{text-align:right;font-variant-numeric:tabular-nums}#fl .wd{background:var(--pn)}
+#fsum{padding:12px 14px;border-radius:14px;background:var(--pn);margin-bottom:8px}#fsum table{width:100%}#fsum td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .fs{padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--pn)}.fs button{margin-top:6px}.fs.lost{opacity:.6}.fo2{box-shadow:0 0 0 2px var(--ac)}
-#fl em.ng,#fl .ng .jt,#bp td.ng{color:var(--ngt)}#bp td.ok{color:var(--okt)}#frp{float:right;font-weight:500}#bp>.g3{margin-bottom:10px}#bp>.g3 button{background:var(--pn)}
-#bp .zl{overflow-x:auto}table.pl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.pl th,.pl td{padding:5px 4px;text-align:right;white-space:nowrap}.pl th{color:var(--mu);font-weight:600}.pl :is(th,td):first-child{text-align:left}.pl tr.sum td{border-top:1px solid var(--ln);font-weight:700}.pl tr.big td{font-size:15px}
+#fl em{font-style:normal}#fl em.ng,#fl .ng .jt,.es td.ng,.li em .ng{color:var(--ngt)}.es td.ok{color:var(--okt)}#frp{float:right;font-weight:500}#bpl .ze{overflow-x:auto}
+.jd h4{margin:14px 4px 6px;font-size:14px}.jt{display:flex;gap:8px;align-items:flex-start}.jt .ic{margin-top:3px;color:var(--mu)}.jt .zs{flex:none;margin:6px 3px 0}
+table.pl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.pl th,.pl td{padding:5px 4px;text-align:right;white-space:nowrap}.pl th{color:var(--mu);font-weight:600}.pl :is(th,td):first-child{text-align:left}.pl tr.sum td{border-top:1px solid var(--ln);font-weight:700}.pl tr.big td{font-size:15px}
 table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}.es :is(td,th){text-align:right}.es :is(td,th):first-child{text-align:left}.es th{color:var(--mu);font-weight:600}
 
 /* ---- 症状診断（#app.qm）：左上に問題（#qz）、操作盤に選択肢（#qb） */

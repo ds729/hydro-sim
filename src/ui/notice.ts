@@ -13,7 +13,7 @@ export class Notices {
    * 通知を出す。merge が直前の通知と同じなら、新しく出さずに回数を数えて出し直す
    * （自動の操作・同じ時刻の同じ操作。文は新しい方に替える）
    */
-  push(_icon: string, text: string, opts: { cls?: string; merge?: string } = {}): void {
+  push(text: string, opts: { cls?: string; merge?: string } = {}): void {
     const last = this.items.at(-1);
     if (opts.merge && last?.merge === opts.merge) {
       last.n++;

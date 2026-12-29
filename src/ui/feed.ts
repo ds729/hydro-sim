@@ -9,7 +9,7 @@ import { adviceHtml, commandText, eventClass, eventText, hypoxiaHtml } from './j
 
 export interface FeedSinks {
   bubble(m: Msg): void;
-  notice(icon: string, text: string, opts?: { cls?: string; merge?: string }): void;
+  notice(text: string, opts?: { cls?: string; merge?: string }): void;
   /** 観察メモを吹き出しに出さない（初回の案内の間。案内の吹き出しが同じことを教える） */
   quiet?(): boolean;
 }
@@ -49,12 +49,6 @@ function memoKind(e: SimEvent | FarmEvent): string {
   }
 }
 
-/** 文の先頭のアイコン（emoji）と残り。アイコンがなければ fallback */
-export function splitIcon(text: string, fallback: string): [string, string] {
-  const m = /^(\S+)\s+(.*)$/su.exec(text);
-  return m && /\p{Extended_Pictographic}/u.test(m[1]) ? [m[1], m[2]] : [fallback, text];
-}
-
 /** 記録を読んだ位置と、出した観察メモの種類。記録が替わった（始め直した・課題に入った）ら読み直す */
 export class Feed {
   private log: readonly unknown[] | null = null;
@@ -92,10 +86,10 @@ export class Feed {
       } else if (r === 'notice' && e.kind !== 'advice' && e.kind !== 'hypoxia') {
         if (e.kind === 'command' && e.auto) {
           // 自動の操作は続けて起きたら1つにまとめて数える
-          this.sinks.notice('⚙', `自動（行${(e.rule ?? 0) + 1}）：${commandText(e.command)}`, { cls: 'u', merge: 'auto' });
+          this.sinks.notice(`自動（行${(e.rule ?? 0) + 1}）：${commandText(e.command)}`, { cls: 'u', merge: 'auto' });
         } else {
           const text = eventText(e);
-          this.sinks.notice('', text, { cls: eventClass(e), merge: text });
+          this.sinks.notice(text, { cls: eventClass(e), merge: text });
         }
       }
     }
@@ -110,7 +104,7 @@ export class Feed {
       if (!row) continue;
       if (r === 'memo') {
         // 同じ時刻の同じ種類（棚の苗がまとめて枯れたなど）は1つの吹き出しに
-        this.memo(e, `fmemo:${e.hour}:${memoKind(e)}`, '経営の記録', `<b>${row.text}</b>${row.memo ?? ''}`, '「帳簿」の記録でいつでも読み返せる');
+        this.memo(e, `fmemo:${e.hour}:${memoKind(e)}`, '経営の記録', `<b class="jt">${row.mark}<span>${row.text}</span></b>${row.memo ?? ''}`, '「帳簿」の記録でいつでも読み返せる');
       } else if (r === 'offer' && e.kind === 'offer') {
         const offer = e.offer;
         this.sinks.bubble({
@@ -120,8 +114,7 @@ export class Feed {
           on: b => { if (b.dataset.ans) send({ type: b.dataset.ans === 'accept' ? 'accept' : 'decline', offer }); },
         });
       } else {
-        const [icon, text] = splitIcon(row.text, '📒');
-        this.sinks.notice(icon, text, { cls: row.cls, merge: row.text });
+        this.sinks.notice(row.text, { cls: row.cls, merge: row.text });
       }
     }
   }

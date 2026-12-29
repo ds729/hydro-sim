@@ -4,7 +4,7 @@
 
 import { icon, type IconName } from './icons';
 
-export type AppId = 'tasks' | 'zukan' | 'journal' | 'trend' | 'rules' | 'farm' | 'book' | 'settings';
+export type AppId = 'tasks' | 'zukan' | 'journal' | 'trend' | 'rules' | 'farm' | 'pl' | 'est' | 'equip' | 'settings';
 export type TabId = 'play' | 'log' | 'tasks' | 'zukan' | 'more';
 
 export interface TabDef { id: TabId; label(): string; icon(): IconName; visible?(): boolean }

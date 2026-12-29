@@ -11,6 +11,8 @@ import { icon } from './icons';
 import { meters, setClock } from './meters';
 import { WD, cropName, logHtml, signed, when, yen } from './farmlog';
 import { appOpen, closePage, showApp } from './pages';
+import { lead, listHtml } from './rows';
+import { ZUKAN } from './zukan';
 
 const $ = (id: string) => document.getElementById(id)!;
 const B = BUSINESS;
@@ -20,7 +22,9 @@ function setHtml(el: HTMLElement, html: string) {
 }
 
 const EQUIP_ORDER: EquipmentId[] = ['rack', 'autoWater', 'probe', 'autoPh', 'fridge', 'led', 'sparePump', 'ups'];
-type BookTab = 'equip' | 'pl' | 'est';
+/** 帳簿の画面：損益・見込み・設備（「今月」は side() が描く） */
+type BookTab = 'pl' | 'est' | 'equip';
+const BOOK: BookTab[] = ['pl', 'est', 'equip'];
 
 /** 棚に植わっている（枯れていない）作物の適正帯の重なり。重ならなければ緑の幅 0 */
 function rackBand(f: FarmState, rack: number, k: Factor): Band | null {
@@ -47,14 +51,14 @@ export class FarmPanel {
   private sol = false;
   /** 種を、選んでいる棚の空きトレイ全部に播くか（播いたら戻す） */
   private all = false;
-  private bookTab: BookTab | null = null;
+  /** 開いたままにする設備（買ったあとに書き換えても閉じない） */
+  private bought: EquipmentId | null = null;
   private seenLog = 0;
 
   constructor(private f: FarmState, private onMonth: (l: Ledger) => void) {
     $('fms').onclick = () => this.send({ type: 'measure' });
-    $('fbk').onclick = () => this.openBook('pl');
     // 在庫・契約・トレイの操作は書き換わる中身なので、押したボタンは data 属性で見分ける
-    for (const id of ['fsr', 'frn', 'fda', 'fst', 'fct', 'bp']) $(id).addEventListener('click', e => this.onClick(e));
+    for (const id of ['fsr', 'frn', 'fda', 'fst', 'fct', 'bequip']) $(id).addEventListener('click', e => this.onClick(e));
     this.seenLog = f.log.length;
   }
 
@@ -115,8 +119,8 @@ export class FarmPanel {
     else if (d.offer) this.send({ type: d.ans === 'accept' ? 'accept' : 'decline', offer: d.offer });
     else if (d.buy) {
       const e = B.equipment[d.buy as EquipmentId];
-      if (confirm(`${e.name}を ${yen(e.price)} で買いますか？`)) this.send({ type: 'buy', item: d.buy as EquipmentId });
-    } else if (d.tab) this.openBook(d.tab as BookTab);
+      if (confirm(`${e.name}を ${yen(e.price)} で買いますか？`) && this.send({ type: 'buy', item: d.buy as EquipmentId })) this.bought = d.buy as EquipmentId;
+    }
     this.update();
   }
 
@@ -133,7 +137,7 @@ export class FarmPanel {
     this.trays();
     this.detail();
     this.side();
-    if (this.bookTab && appOpen('book')) this.book();
+    for (const t of BOOK) if (appOpen(t)) this.book(t);
     // 月の締め：時間を止めて損益を見せる
     for (const e of f.log.slice(this.seenLog)) if (e.kind === 'month') { this.onMonth(e.ledger); this.openBook('pl'); }
     this.seenLog = f.log.length;
@@ -229,7 +233,7 @@ export class FarmPanel {
 
   private side() {
     const f = this.f, L = totals(f.ledger);
-    setHtml($('fsum'), `<table><tr><td>今月の売上</td><td>${yen(L.revenue)}</td></tr><tr><td>費用</td><td>${yen(L.cost)}</td></tr>`
+    setHtml($('fsum'), `<table><tr><td>売上</td><td>${yen(L.revenue)}</td></tr><tr><td>費用</td><td>${yen(L.cost)}</td></tr>`
       + `<tr><td><b>利益</b></td><td><b>${signed(L.profit)}</b></td></tr></table><small>減価償却は月末に計上</small>`);
     // 在庫：作物ごとの量・一番早い期限・取り置き
     const keep = reserved(f), by: Record<string, { g: number; exp: number }> = {};
@@ -243,18 +247,18 @@ export class FarmPanel {
       return `<div class="fs"><b>${cropName(id)}</b> ${s.g.toFixed(0)}g<small>期限 ${when(s.exp)}${kp ? `・取り置き ${kp.toFixed(0)}g` : ''}</small>`
         + (free > 0.5 ? `<button data-ws="${id}">卸に出す ${free.toFixed(0)}g</button>` : '') + '</div>';
     }).join('');
-    setHtml($('fst'), stock || '<small>なし（直売は毎日 古い在庫から売れる）</small>');
+    setHtml($('fst'), stock || '<div class="fs"><small>なし。収穫すると入る（直売は毎日 古い在庫から売れる）</small></div>');
     // 契約：評判、届いている申し出（受ける・断る）、結んでいる契約の次の納品日・欠品
     const today = farmDay(f), terms = (c: Contract) => `${cropName(c.crop)} ${c.grams}g・毎週${WD[c.weekday]}`;
     $('frp').textContent = `評判 ${f.reputation}`;
     const offers = B.offers.filter(o => f.offers[o.id] === 'pending').map(o =>
-      `<div class="fs fo2"><b>📨 ${o.name}</b> ${terms(o)}<small>${o.pricePer100g ? `${yen(o.pricePer100g)}/100g・` : ''}${o.note ?? ''}。受けると Day ${today + B.offerLeadDays} から納品</small>`
+      `<div class="fs fo2"><b>${o.name}</b> ${terms(o)}<em class="zb">申し出</em><small>${o.pricePer100g ? `${yen(o.pricePer100g)}/100g・` : ''}${o.note ?? ''}。受けると ${today + B.offerLeadDays}日目から納品</small>`
       + `<div class="g"><button data-offer="${o.id}" data-ans="accept" class="on">受ける</button><button data-offer="${o.id}" data-ans="decline">断る</button></div></div>`).join('');
     setHtml($('fct'), offers + contractsOf(f).map(c => {
       const st = f.contracts[c.id];
       let next = Math.max(today + 1, c.startDay);
       while ((next - 1) % 7 !== c.weekday) next++;
-      const status = st.lost ? '<em class="ng">契約切れ</em>' : `次 Day ${next}（あと${next - today}日）`;
+      const status = st.lost ? '<em class="ng">契約切れ</em>' : `次は ${next}日目（あと${next - today}日）`;
       return `<div class="fs${st.lost ? ' lost' : ''}" title="${c.note ?? ''}"><b>${c.name}</b> ${terms(c)}`
         + `<small>${c.pricePer100g ? `${yen(c.pricePer100g)}/100g・` : ''}${status}・欠品 ${st.misses}/${c.maxMisses}</small></div>`;
     }).join('') + '<small>契約の単価・量は推定（国内の飲食店への聞き取りはまだ）</small>');
@@ -264,21 +268,18 @@ export class FarmPanel {
   // ---- 帳簿 ----
 
   openBook(tab: BookTab): void {
-    this.bookTab = tab;
-    this.book();
-    showApp('book');
+    this.bought = null;
+    this.book(tab);
+    showApp(tab);
   }
 
   closeBook(): void {
-    this.bookTab = null;
-    if (appOpen('book')) closePage();
+    if (BOOK.some(t => appOpen(t))) closePage();
   }
 
-  private book() {
-    const tab = this.bookTab!, T: [BookTab, string][] = [['pl', '月次損益'], ['est', '見込み'], ['equip', '設備']];
-    const body = tab === 'pl' ? plHtml(this.f) : tab === 'est' ? estHtml(this.f) : equipHtml(this.f);
-    setHtml($('bp'), `<div class="g3">${T.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>`
-      + `<div class="zl">${body}</div><small class="zn">※簡略化したモデルです。販売の単価・需要・契約の量は推定かゲーム都合の値です（📗 図鑑の「資材・費用」の札）。</small>`);
+  private book(tab: BookTab) {
+    const body = tab === 'pl' ? plHtml(this.f) : tab === 'est' ? estHtml(this.f) : equipHtml(this.f, this.bought);
+    setHtml($('b' + tab), `<div class="zl">${body}</div><small class="zn">※簡略化したモデルです。販売の単価・需要・契約の量は推定かゲーム都合の値です（図鑑の「資材・費用」の札）。</small>`);
   }
 
   /** 選んだトレイ（空きなら棚の別のトレイ）を栽培モードの栽培槽の形にする。値は計器の読みではなく実際の値（見た目は本物） */
@@ -304,7 +305,7 @@ function plHtml(f: FarmState): string {
   const row = (label: string, fn: (l: Ledger) => string, cls = '') => `<tr class="${cls}"><td>${label}</td>${cols.map(([, l]) => `<td>${fn(l)}</td>`).join('')}</tr>`;
   const y = (fn: (l: Ledger) => number) => (l: Ledger) => yen(fn(l));
   const labor = (l: Ledger) => l.laborMin / 60;
-  return `<table class="pl"><tr><th></th>${cols.map(([h]) => `<th>${h}</th>`).join('')}</tr>`
+  return `<div class="ze"><table class="pl"><tr><th></th>${cols.map(([h]) => `<th>${h}</th>`).join('')}</tr>`
     + row('卸', y(l => l.revenue.wholesale)) + row('飲食店（契約）', y(l => l.revenue.restaurant)) + row('直売', y(l => l.revenue.direct))
     + row('売上 計', y(l => totals(l).revenue), 'sum')
     + row('種', y(l => l.cost.seed)) + row('培地', y(l => l.cost.medium)) + row('養液・調整剤', y(l => l.cost.nutrient)) + row('包装', y(l => l.cost.pack))
@@ -315,30 +316,37 @@ function plHtml(f: FarmState): string {
     + row('収穫', l => `${(l.harvestG / 1000).toFixed(2)}kg`) + row('販売', l => `${(l.soldG / 1000).toFixed(2)}kg`)
     + row('廃棄', l => `${(l.wasteG / 1000).toFixed(2)}kg`) + row('廃棄の損（卸値）', y(l => l.wasteYen))
     + row('作業時間', l => `${labor(l).toFixed(1)}h`) + row('時給の目安', l => (labor(l) > 0 ? signed(totals(l).profit / labor(l)) : '—'))
-    + `</table><small>現金 ${yen(f.cash)}（元手 ${yen(B.startCash)}）。設備は買った月に現金が出て、費用は減価償却で月割り。作業時間は損益に入れず、時給の目安＝利益÷作業時間。</small>`;
+    + `</table></div><small>現金 ${yen(f.cash)}（元手 ${yen(B.startCash)}）。設備は買った月に現金が出て、費用は減価償却で月割り。作業時間は損益に入れず、時給の目安＝利益÷作業時間。</small>`;
 }
 
-/** 作物ごとの1トレイの損益見込み */
+/** 作物ごとの1トレイの損益見込み（1行に最大の利益、押すと販路ごとの内訳） */
 function estHtml(f: FarmState): string {
-  return Object.keys(B.crops).map(id => {
-    const e = trayEstimate(id, B, f.equipment, contractsOf(f).filter(c => !f.contracts[c.id].lost)), c = e.cost;
+  const contracts = contractsOf(f).filter(c => !f.contracts[c.id].lost);
+  return listHtml('est', Object.keys(B.crops).map((id, i) => {
+    const e = trayEstimate(id, B, f.equipment, contracts), c = e.cost, best = Math.max(...e.outlets.map(o => o.profit));
     const rows = e.outlets.map(o => {
       const ct = o.contract ? contractById(o.contract) : null;
       const rest = e.yieldG > o.grams ? '＋残りを卸' : '';
       const label = ct ? `${ct.name}（契約 ${o.grams}g${rest}）` : o.kind === 'wholesale' ? '卸（全量）' : `直売（${o.grams.toFixed(0)}g${rest}）`;
       return `<tr><td>${label}</td><td>${yen(o.net)}</td><td class="${o.profit < 0 ? 'ng' : 'ok'}">${signed(o.profit)}</td></tr>`;
     }).join('');
-    return `<div class="ze"><b>${cropName(id)}</b>　${e.days}日・${e.yieldG}g<br><small>費用 ${yen(c.total)}（種 ${yen(c.seed)}・培地 ${yen(c.medium)}・電気代 ${yen(c.power)}）</small>`
-      + `<table class="es"><tr><th>販路</th><th>手取り</th><th>利益</th></tr>${rows}</table></div>`;
-  }).join('') + `<small>等級 A・健康に育った1トレイの見込み。手取り＝売上−包装費。直売は1日 ${B.directDemandGPerDay}g しか売れないので、日持ちの間に売れる分（ほかの在庫と取り合う）。家賃・養液・作業時間は含まない。電気代は棚1台の分をトレイ8枚で割った日割り。</small>`;
+    return {
+      lead: lead('sprout', 'var(--ac)'), title: cropName(id), sub: `${e.days}日・${e.yieldG}g`, mark: `<span class="${best < 0 ? 'ng' : ''}">最大 ${signed(best)}</span>`, open: i === 0,
+      body: `<small>費用 ${yen(c.total)}（種 ${yen(c.seed)}・培地 ${yen(c.medium)}・電気代 ${yen(c.power)}）</small>`
+        + `<table class="es"><tr><th>販路</th><th>手取り</th><th>利益</th></tr>${rows}</table>`,
+    };
+  })) + `<small class="zn">等級 A・健康に育った1トレイの見込み。手取り＝売上−包装費。直売は1日 ${B.directDemandGPerDay}g しか売れないので、日持ちの間に売れる分（ほかの在庫と取り合う）。家賃・養液・作業時間は含まない。電気代は棚1台の分をトレイ8枚で割った日割り。</small>`;
 }
 
-function equipHtml(f: FarmState): string {
-  return EQUIP_ORDER.map(k => {
-    const e = B.equipment[k], have = f.equipment[k], max = k === 'rack' ? B.maxRacks - 1 : 1;
-    const label = have >= max ? '✓ 導入済み' : f.cash < e.price ? 'お金が足りない' : `買う ${yen(e.price)}`;
-    return `<div class="ze"><b>${e.name}</b><em class="zb">${yen(e.price)}${k === 'rack' ? `（棚 ${f.racks.length}/${B.maxRacks}台）` : ''}</em>`
-      + `<p>${e.note}</p><small>減価償却 ${e.lifeMonths}か月（月 ${yen(e.price / e.lifeMonths)}）</small>`
-      + `<button data-buy="${k}" ${canBuy(f, k) ? '' : 'disabled'} style="width:100%;margin-top:4px">${label}</button></div>`;
-  }).join('');
+/** 設備（1行に値段か導入済み、押すと効果と「買う」）。open は開いておく設備 */
+function equipHtml(f: FarmState, open: EquipmentId | null): string {
+  return `<h3>現金 ${yen(f.cash)}</h3>` + listHtml('equip', EQUIP_ORDER.map(k => {
+    const e = B.equipment[k], have = f.equipment[k], done = have >= (k === 'rack' ? B.maxRacks - 1 : 1);
+    return {
+      lead: lead(ZUKAN.equipmentBusiness[k].icon), title: e.name, sub: `${yen(e.price)}${k === 'rack' ? `・棚 ${f.racks.length}/${B.maxRacks}台` : ''}`,
+      mark: done ? '導入済み' : '', open: k === open,
+      body: `<p>${e.note}</p><small>減価償却 ${e.lifeMonths}か月（月 ${yen(e.price / e.lifeMonths)}）</small>`
+        + (done ? '' : `<button data-buy="${k}" class="wd${canBuy(f, k) ? ' on' : ''}" ${canBuy(f, k) ? '' : 'disabled'}>${f.cash < e.price ? 'お金が足りない' : `買う ${yen(e.price)}`}</button>`),
+    };
+  }));
 }

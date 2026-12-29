@@ -34,7 +34,7 @@ export class Monitor {
     x.fillRect(0, 0, W, H);
     x.font = 'bold 22px sans-serif';
     x.fillStyle = '#8be3c4';
-    x.fillText('養液モニタ　Day ' + dy + (dy > days ? '（超過）' : '') + `　${Math.floor(clock) % 24}時`, 16, 32);
+    x.fillText('養液モニタ　' + dy + '日目' + (dy > days ? '（超過）' : '') + `　${Math.floor(clock) % 24}時`, 16, 32);
     x.font = '16px sans-serif';
     x.fillStyle = isLit(clock) ? '#ffd2ec' : '#7d8aa8';
     x.fillText(isLit(clock) ? '照明 ON' : '照明 OFF', 420, 32);
