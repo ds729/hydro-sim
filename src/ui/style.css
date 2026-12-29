@@ -177,7 +177,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 #qz{font-size:14px;padding:6px 14px;border-radius:14px;white-space:nowrap}#app.qm #qz:empty{display:none}
 /* 選択肢と答え合わせで高さをそろえ、答えたときに 3D が動かないようにする */
 #qb{box-sizing:border-box;min-height:276px;max-height:min(60vh,430px);overflow-y:auto;padding:4px 4px 6px;font-size:14px}#qb .jw{margin:0 0 6px}#qo .g{gap:8px}#qo button{min-height:60px;font-size:16px;line-height:1.35}#qo button:last-child:nth-child(odd){grid-column:1/-1}#qo small{font-size:13px}
-.qq{margin:0 0 8px;font-size:15px}.qr{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:700;font-size:18px;line-height:1.4}.qr.ok,.ql .ok .ic{color:var(--okt)}.qr.ng,.ql .ng .ic{color:var(--ngt)}.qq .jb{display:inline;margin-left:6px}.qs{margin-bottom:8px}
+.qq{margin:0 0 8px;font-size:15px}.qr{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:700;font-size:18px;line-height:1.4}.qr.ok,.ql .ok .ic{color:var(--okt)}.qr.ng,.ql .ng .ic{color:var(--ngt)}.qq .jb{display:inline;margin-left:6px}.qs{margin-bottom:8px}#qn{position:sticky;bottom:0}
 .ql{margin:0 0 10px;padding:0;list-style:none}.ql li{display:flex;gap:8px;padding:4px 0;line-height:1.45}.ql .ic{margin-top:1px}.ql small{display:inline;margin-left:8px}
 
 /* ---- 経営（#app.fm）：左上に現金と計器の時刻。操作盤はメーター（選んだ棚）と、トレイ（#fh）か養液の道具（.sol） */
