@@ -98,7 +98,7 @@ b.ok,.tv.ok>b{color:var(--okt)}b.ng{color:var(--ngt)}
 .mk{position:relative;display:block;height:8px;border-radius:4px;margin-top:6px;background:var(--tk)}
 .mk em,.mk s{position:absolute;top:-4px;box-sizing:border-box;width:6px;height:16px;margin-left:-3px;border-radius:3px;background:var(--fg);box-shadow:0 0 0 2px var(--pn);transition:left .3s var(--ease)}.mk s{display:none;background:var(--pn);border:2px solid var(--mu)}
 .mt.wa .ml b{color:var(--wat)}.mt.wa em{background:var(--wat)}.mt.ng .ml b{color:var(--ngt)}.mt.ng em{background:var(--ngt)}.mt.stale{opacity:.5}
-#tls,#qb{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding-top:6px}
+#tls{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding-top:6px}
 .tl{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 0;background:none!important;border-radius:20px}
 .tl b{display:grid;place-items:center;width:60px;height:60px;margin-bottom:5px;border-radius:20px;color:var(--tc);background:color-mix(in srgb,var(--tc,var(--mu)) 15%,var(--pn));transition:background-color .15s}
 .tl:active b{background:color-mix(in srgb,var(--tc,var(--mu)) 32%,var(--pn))}
@@ -170,13 +170,15 @@ summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 table.pl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.pl th,.pl td{padding:5px 4px;text-align:right;white-space:nowrap}.pl th{color:var(--mu);font-weight:600}.pl :is(th,td):first-child{text-align:left}.pl tr.sum td{border-top:1px solid var(--ln);font-weight:700}.pl tr.big td{font-size:15px}
 table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}.es :is(td,th){text-align:right}.es :is(td,th):first-child{text-align:left}.es th{color:var(--mu);font-weight:600}
 
-/* ---- 症状診断（#app.qm）：左上に問題（#qz）、操作盤に選択肢（#qb） */
+/* ---- 症状診断（#app.qm）：左上に何問目か（#qh）と作物（#qz）、操作盤に選択肢か答え合わせ（#qb）。時間は進まないので速度のボタンは出さない */
 #qh,#qz,#qb,#fh,#fsn,#fd,#fcp,.cap{display:none}#hx{display:contents}
-#app.qm :is(#qh,#qz){display:block}#app.qm #qb{display:grid;grid-template-columns:repeat(3,1fr)}#app.qm :is(#day,#crp,#mt,#dt,#tls,.gm){display:none}
+#app.qm :is(#qh,#qz,#qb){display:block}#app.qm :is(#day,#crp,#mt,#dt,#tls,#spw,.gm){display:none}
 #app:is(.qm,.fm) #grb{display:none}#app:is(.qm,.fm) #bar{padding-top:10px}
-#qz{align-self:stretch;font-size:14px}#qz p{margin:0 0 8px}#qz .ql{margin:0 0 10px;padding:0;list-style:none}#qz .ql small{display:inline;margin-left:6px}.qq{font-size:15px}.qr{font-weight:700;font-size:17px;margin-bottom:4px}.qr.ok{color:var(--okt)}.qr.ng,.qo{color:var(--ngt)}.qs{font-size:13px;color:var(--mu)}
-#qn{background:var(--ac)!important;color:var(--on)}
-#qb .tl{background:var(--bt)!important;padding:6px 2px;margin:3px;border-radius:16px}#qb .tl b{width:auto;height:auto;margin:0;background:none;font-size:22px;line-height:1.3}#qb .tl.ok{opacity:1;box-shadow:0 0 0 2.5px var(--okt)}#qb .tl.ng{opacity:1;box-shadow:0 0 0 2.5px var(--ngt)}
+#qz{font-size:14px;padding:6px 14px;border-radius:14px;white-space:nowrap}#app.qm #qz:empty{display:none}
+/* 選択肢と答え合わせで高さをそろえ、答えたときに 3D が動かないようにする */
+#qb{box-sizing:border-box;min-height:276px;max-height:min(60vh,430px);overflow-y:auto;padding:4px 4px 6px;font-size:14px}#qb .jw{margin:0 0 6px}#qo .g{gap:8px}#qo button{min-height:60px;font-size:16px;line-height:1.35}#qo button:last-child:nth-child(odd){grid-column:1/-1}#qo small{font-size:13px}
+.qq{margin:0 0 8px;font-size:15px}.qr{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-weight:700;font-size:18px;line-height:1.4}.qr.ok,.ql .ok .ic{color:var(--okt)}.qr.ng,.ql .ng .ic{color:var(--ngt)}.qq .jb{display:inline;margin-left:6px}.qs{margin-bottom:8px}
+.ql{margin:0 0 10px;padding:0;list-style:none}.ql li{display:flex;gap:8px;padding:4px 0;line-height:1.45}.ql .ic{margin-top:1px}.ql small{display:inline;margin-left:8px}
 
 /* ---- 経営（#app.fm）：左上に現金と計器の時刻。操作盤はメーター（選んだ棚）と、トレイ（#fh）か養液の道具（.sol） */
 #app.fm :is(#fd,#fcp){display:flex}#app.fm #fh{display:block}#app.fm .cap{display:flex}#app.fm :is(#day,#crp,.gc){display:none}
@@ -253,9 +255,9 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #dti{padding-top:8px}#app.qm #bar{background:none;box-shadow:none;border:0}
   #gd{max-width:min(360px,100%);margin-right:0}
   /* 右の道具・診断の選択肢 */
-  #tls,#qb{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));bottom:calc(4px + env(safe-area-inset-bottom,0px));right:max(6px,env(safe-area-inset-right,0px));width:72px;padding:0;align-content:space-evenly;gap:0;background:var(--pn);border-radius:16px;box-shadow:0 2px 10px var(--sh)}
+  #tls,#app.qm #qb{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));bottom:calc(4px + env(safe-area-inset-bottom,0px));right:max(6px,env(safe-area-inset-right,0px));width:72px;padding:0;align-content:space-evenly;gap:0;background:var(--pn);border-radius:16px;box-shadow:0 2px 10px var(--sh)}
   #tls{grid-template-columns:1fr}.tl{padding:0;min-height:44px}.tl b{width:44px;height:44px;border-radius:15px;margin-bottom:1px}.tl span{letter-spacing:-.08em;line-height:1.25}.tl em{line-height:1.2}
-  #app.qm{--rw:calc(168px + max(6px,env(safe-area-inset-right,0px)))}#app.qm #qb{grid-template-columns:1fr 1fr;width:168px}
+  #app.qm{--rw:calc(208px + max(6px,env(safe-area-inset-right,0px)))}#app.qm #qb{width:208px;min-height:0;max-height:none;padding:8px 10px;font-size:13px;align-content:start}#qo .g{gap:6px}#qo button{min-height:52px;font-size:15px}#qo button small{letter-spacing:-.06em;white-space:nowrap}.qr{font-size:16px}#qn{margin-top:2px}
   /* 左のタブ */
   #tabs{left:0;right:auto;top:0;bottom:0;width:var(--lw);height:auto;padding:4px 0 4px max(4px,env(safe-area-inset-left,0px));flex-direction:column;background:none;border:0}
   #tabs::before{content:'';position:absolute;inset:4px 0 4px max(4px,env(safe-area-inset-left,0px));border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
