@@ -43,6 +43,9 @@ export class Hud {
   /** 推移グラフの期間：all＝植えてから全期間（2時間ごとの本当の値）、day＝直近24時間（30分ごとのセンサの読み） */
   private view: 'all' | 'day' = 'all';
 
+  /** メーターを押すと何が起きるか（画面の大きさで変わる。main.ts の dock） */
+  meterTitle = '';
+
   /** 記録の推移の段（要因ごと） */
   private lanes: [Factor, HTMLElement, HTMLElement, HTMLCanvasElement][] = [];
 
@@ -72,7 +75,7 @@ export class Hud {
     // 停電中はセンサ（制御器）も止まり、停電の前の読みのまま（薄く出す）
     const values = valuesOf(s, 'sensor'), ahead = mixing(s) ? valuesOf(s, 'settled') : null, spec = cropSpec(s), dy = dayOf(s);
     const stale = !powered(s.facility), lit = isLit(s.hour);
-    meters().update({ values, bands: spec.bands, ahead, stale, title: '押すか上に滑らせると、詳しい値と推移' });
+    meters().update({ values, bands: spec.bands, ahead, stale, title: this.meterTitle });
     setClock($('day'), `${dy}日目 ${s.hour % 24}時${icon(stale ? 'bolt' : lit ? 'sun' : 'moon', 20)}`);
     $('day').title = stale ? '停電中：照明とポンプが止まっている' : lit ? `照明 点灯中（${LIGHT.on}〜${LIGHT.off}時）` : `照明 消灯中（${LIGHT.off}〜${LIGHT.on}時）。夜は吸水が少ない`;
     setClock($('cn'), `${shortName(spec.name)}・${leftText(s, spec)}`);

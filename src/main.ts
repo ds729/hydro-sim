@@ -38,6 +38,8 @@ const app = $('app');
 const MOBILE = matchMedia('(max-width:720px),(max-height:500px)');
 /** 横向きスマホ：左端にタブと日数・メーター、右端に道具（style.css と同じ条件） */
 const LAND = matchMedia('(max-height:500px) and (min-aspect-ratio:4/3)');
+/** 横長の大きい画面（PC・iPad の横・開いた iPhone Duo の横）：操作盤を右の列に置き、詳細は開いたまま（style.css と同じ条件） */
+const WIDE = matchMedia('(min-width:900px) and (min-height:501px) and (min-aspect-ratio:6/5)');
 
 /** 栽培モードで停電・ポンプの停止を起こすか（「その他」の「イベント」。既定はなし。このブラウザに保存） */
 const EVENTS_KEY = 'hydro-sim.events';
@@ -105,7 +107,7 @@ function setMode(m: Mode, seed = Date.now()) {
   app.classList.toggle('qm', m === 'quiz');
   app.classList.toggle('fm', m === 'farm');
   for (const [k, b] of modeBtns) b.classList.toggle('on', k === m);
-  if (m !== 'grow') sheet.toggle(false);
+  dock();
   drawTabs();
   setToolScale(m === 'farm' ? BUSINESS.slotsPerRack : 1);
   goCam(m === 'quiz' ? '寄り' : '全景');
@@ -377,12 +379,14 @@ function layout() {
   // 部品の位置は #app の中の座標で測る（画面いっぱいに描く iOS アプリでは、時計の下に空ける余白のぶん #app が下にずれている）
   const w = app.clientWidth, h = app.clientHeight, o = app.getBoundingClientRect();
   const box = (id: string) => { const r = $(id).getBoundingClientRect(); return new DOMRect(r.x - o.x, r.y - o.y, r.width, r.height); };
-  const land = LAND.matches, phone = MOBILE.matches && !land;
+  const land = LAND.matches, wide = WIDE.matches, phone = MOBILE.matches && !land;
   const bb = box('bar');
-  // 下に出す物（吹き出し・通知・丸いボタン）の下の端：操作盤の上。横向きスマホは画面の下で、左の端がタブの右、右の端が道具（診断は選択肢）の左
-  const floor = land ? h : bb.top, right = land ? w - box(mode === 'quiz' ? 'qb' : 'tls').left : 0, left = land ? box('tabs').right : 0;
+  // 下に出す物（吹き出し・通知・丸いボタン）の下の端：操作盤の上。横向きスマホは画面の下で、左の端がタブの右、右の端が道具（診断は選択肢）の左。
+  // 横長の大きい画面はタブの上で、右の端が操作盤の左
+  const floor = land ? h : wide ? box('tabs').top : bb.top, left = land ? box('tabs').right : 0;
+  const right = land ? w - box(mode === 'quiz' ? 'qb' : 'tls').left : wide ? w - bb.left : 0;
   // 引き出しを開いて上に読める高さが残らないときは、吹き出しを引っ込める（閉じると戻る）
-  const away = $('dt').offsetHeight > 0 && (land || floor < 280);
+  const away = !wide && $('dt').offsetHeight > 0 && (land || floor < 280);
   app.classList.toggle('gdno', away);
   // 警報を吹き出しで読んでいる間は、同じことを書いた左上の札を出さない
   app.classList.toggle('alb', bubble.current?.tone === 'alarm' && !away);
@@ -397,11 +401,11 @@ function layout() {
   Object.assign(gd, { left: gl + 'px', right: right + (land ? 98 : 12) + 'px', bottom: h - floor + 12 + 'px', maxHeight: floor - (land ? (mode === 'farm' ? bb.bottom + 20 : 24) : 60) + 'px' });
   const gb = box('gd'), over = gb.height > 0 ? gb.top : floor;
   // 吹き出しを出している間は、丸いボタンをその上に逃がす（PC は吹き出しの幅が狭いので重ならない）
-  const clash = !land && gb.height > 0 && gb.right > w - right - 96, base = clash ? over : phone ? floor : land ? h : bb.bottom;
+  const clash = !land && gb.height > 0 && gb.right > w - right - 96, base = clash ? over : phone || wide ? floor : land ? h : bb.bottom;
   Object.assign(fab, { right: right + 14 + 'px', bottom: h - base + 14 + 'px' });
   // 逃がした先が左上の札に重なるなら、カメラ、次に速度の順で隠す（吹き出しを読む間・引き出しを開いている間・小さい画面で札が出ている間）
   const lifted = clash ? gb.right > hb.right - 90 : phone;
-  const room = base - (lifted && hb.right > w - right - 96 ? hb.bottom : 0);
+  const room = base - (lifted && !wide && hb.right > w - right - 96 ? hb.bottom : 0);
   $('cmw').classList.toggle('no', room < 146);
   $('fab').classList.toggle('no', room < 86);
   // 通知は操作盤のすぐ上。吹き出しを読んでいる間は隠し、横向きの経営では左の列のトレイに重ねない
@@ -409,6 +413,8 @@ function layout() {
   // 引き出しで上に伸びても 3D の領域は変えない（上に重ねる）
   const top = bb.top + $('dt').offsetHeight;
   const safes: Rect[] = land ? landSafes(hb, left, w - right, box('cv').bottom, bar)
+    // 日数と札は操作盤の中にあるので、操作盤の左を高さいっぱい
+    : wide ? [[12, 10, w - right - 12, floor - 8]]
     : phone ? [[10, hb.bottom + 8, w - 10, top - 8]]
       // PC：HUD の右と、HUD の下（横長）の候補から大きく映る方。縦長の画面（iPad 縦など）では下が広くなる
       : [[hb.right + 10, 10, w - 90, top - 8], [10, hb.bottom + 8, w - 10, top - 8]];
@@ -451,7 +457,7 @@ addEventListener('pointerdown', e => { if (!cmw.contains(e.target as Node)) open
 
 // 栽培槽の詳細（操作盤の引き出し。つまみ・メーターを上に滑らせるか、メーター・3D の栽培槽を押して開閉。時間は止めない）
 const sheet = new Sheet($('dt'), $('dti'), [$('grb'), $('mt')], {
-  enabled: () => mode === 'grow',
+  enabled: () => mode === 'grow' && !WIDE.matches,
   down: () => LAND.matches,
   room: () => {
     // 横向きはメーターから下へ、画面の下まで
@@ -469,8 +475,23 @@ const sheet = new Sheet($('dt'), $('dti'), [$('grb'), $('mt')], {
   },
 });
 $('grb').onclick = () => sheet.toggle();
-// 経営はメーターを押すと養液の道具に替える（詳細の引き出しは栽培だけ）
-onMeter(() => { if (mode === 'farm') farm.showSolution(true); else sheet.toggle(); });
+// 経営はメーターを押すと養液の道具に替える（詳細の引き出しは栽培だけ）。横長の大きい画面はどちらも出ているので、栽培は記録の推移を開く
+onMeter(() => {
+  if (mode === 'farm') { if (!WIDE.matches) farm.showSolution(true); }
+  else if (WIDE.matches) showApp('trend');
+  else sheet.toggle();
+});
+/** 横長の大きい画面では、栽培の詳細を開いたままにし、左上の日数と札（警報・目標・自動運転中）も操作盤の上の段に入れる */
+function dock() {
+  const wide = WIDE.matches;
+  if (mode !== 'grow' || wide) sheet.toggle(false);
+  app.classList.toggle('dto', mode === 'grow' && (wide || sheet.open));
+  hud.meterTitle = wide ? '押すと、記録の推移を開く' : '押すか上に滑らせると、詳しい値と推移';
+  if (wide) $('bar').prepend($('hud')); else app.insertBefore($('hud'), $('fab'));
+  if (wide && mode === 'farm') farm.showSolution(false);
+  dirty = true;
+}
+WIDE.addEventListener('change', () => { dock(); layout(); });
 // 3D を押した（動かしたのではない）ときに栽培槽に当たれば開閉する。経営モードはトレイに当たれば選ぶ。
 // 回す・拡大で見え方を変えてあるときは、2回押すと元に戻す（2回目を待つあいだ、1回押しの動きを少し遅らせる）
 {
@@ -556,6 +577,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   if (document.readyState === 'complete') reg(); else addEventListener('load', reg);
 }
 
+dock();
 hud.update(s);
 layout();
 goCam('全景', true);

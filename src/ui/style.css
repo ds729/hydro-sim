@@ -278,4 +278,21 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 }
 /* 高さの足りない横向き（Safari の欄が出ているとき・小さい iPhone）は値段とトレイの説明を省く */
 @media(max-height:365px) and (min-aspect-ratio:4/3){.tl em{display:none}#tls .tl b{width:40px;height:40px}.ft{height:40px}.ft::after{content:'';position:absolute;inset:-2px}#fda p small{display:none}#app.fm #fh{padding:4px 6px}}
+/* ---- 横長の大きい画面（PC・iPad の横・開いた iPhone Duo の横。main.ts の WIDE と同じ条件）：操作盤を右の列に置き、3D に高さを全部使う。
+   上から日数と札（main.ts の dock が #hud を入れる）・メーター・詳細・道具。栽培は操作盤の高さを決めておき、札が出ても道具の位置を動かさない（縮むのは詳細だけで、足りない分は中を流す） */
+@media(min-width:900px) and (min-height:501px) and (min-aspect-ratio:6/5){
+  :root{--ph:calc(100% - var(--tab) - 24px)}
+  #bar{left:auto;right:12px;top:12px;bottom:auto;transform:none;display:flex;flex-direction:column;width:372px;max-height:var(--ph);padding:12px 14px;border-radius:22px;box-shadow:0 2px 14px var(--sh);overflow-y:auto}
+  #app:is(.qm,.fm) #bar{padding:12px 14px}#app.dto #bar{height:min(var(--ph),720px)}#bar>*{flex:none}#grb{display:none}
+  #hud{position:static;width:auto;padding:0 6px;margin-bottom:8px}#hud :is(#tg,#au){background:var(--bt)}#hud :is(#tg,#al,#au){box-shadow:none}#hud #al{box-shadow:0 0 0 1.5px var(--ngt)}#fms{background:var(--bt)}
+  #bar>#dt{flex:1 1 0;min-height:0;height:auto!important;visibility:visible!important;overflow-y:auto;overscroll-behavior:contain}#app:not(.dto) #dt{display:none}
+  #dti{display:flex;flex-direction:column;min-height:100%;max-height:none;overflow:visible;padding:0 6px}#dti>*{flex:none}#dti>#ch{flex:1 1 120px;height:0;min-height:120px;max-height:200px}
+  .tl span{letter-spacing:-.07em}
+  /* 経営：トレイと養液の道具を両方出す（切り替えは棚だけ） */
+  #app.fm:not(.sol) #tls,#app.fm.sol #ftr{display:grid}#app.fm.sol #fda{display:flex}#app.fm #tls{margin-top:8px;border-top:1px solid var(--ln);padding-top:12px}#app.fm #fsn{display:block;min-height:0}
+  #frk [data-sol],#frk:not(:has(:nth-child(3))){display:none}#frk:not(:has(:nth-child(3)))+#fem{flex:1}
+  /* 症状診断：何問目か・作物も地の色のまま */
+  #app.qm :is(#clk,#qz){background:none;box-shadow:none;padding:0}#app.qm #qb{max-height:none;min-height:0}
+  [data-look="panel"] #bar{border-radius:20px;border-top:0}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
