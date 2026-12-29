@@ -251,13 +251,13 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #app.dto #bar,#app.fm #bar{width:min(400px,calc(100% - var(--lw) - var(--rw) - 240px))}#app:is(.qm,.fm) #bar{padding:2px 6px 4px}#app:is(.dto,.fm) #mt{grid-template-columns:repeat(3,1fr)}
   #app.fm #bar{left:auto;right:calc(var(--rw) + 8px);top:6px}
   #bar>*{flex:none}.mt{padding:1px 6px 5px;min-height:44px}.mk{margin-top:4px}
-  #grb{order:3;height:12px}#grb::before{top:3px;height:4px}#grb::after{inset:-2px 0 -14px}
+  #grb{order:3;height:12px}#grb::before{top:3px;height:4px}#grb::after{inset:-2px 0 -30px}
   #dti{padding-top:8px}#app.qm #bar{background:none;box-shadow:none;border:0}
   #gd{max-width:min(360px,100%);margin-right:0}
   /* 右の道具・診断の選択肢 */
   #tls,#app.qm #qb{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));bottom:calc(4px + env(safe-area-inset-bottom,0px));right:max(6px,env(safe-area-inset-right,0px));width:72px;padding:0;align-content:space-evenly;gap:0;background:var(--pn);border-radius:16px;box-shadow:0 2px 10px var(--sh)}
   #tls{grid-template-columns:1fr}.tl{padding:0;min-height:44px}.tl b{width:44px;height:44px;border-radius:15px;margin-bottom:1px}.tl span{letter-spacing:-.08em;line-height:1.25}.tl em{line-height:1.2}
-  #app.qm{--rw:calc(208px + max(6px,env(safe-area-inset-right,0px)))}#app.qm #qb{width:208px;min-height:0;max-height:none;padding:8px 10px;font-size:13px;align-content:start}#qo .g{gap:6px}#qo button{min-height:52px;font-size:15px}#qo button small{letter-spacing:-.06em;white-space:nowrap}.qr{font-size:16px}#qn{margin-top:2px}
+  #app.qm{--rw:calc(208px + max(6px,env(safe-area-inset-right,0px)))}#app.qm #qb{width:208px;min-height:0;max-height:none;padding:8px 10px;font-size:13px;align-content:start}#qo .g{gap:6px}#qo button{min-height:52px;font-size:15px}#qo button small{letter-spacing:-.06em;white-space:nowrap}.qr{font-size:16px}#qn{margin-top:2px}#qe>.g{position:sticky;bottom:0;padding-top:6px;background:var(--pn)}
   /* 左のタブ */
   #tabs{left:0;right:auto;top:0;bottom:0;width:var(--lw);height:auto;padding:4px 0 4px max(4px,env(safe-area-inset-left,0px));flex-direction:column;background:none;border:0}
   #tabs::before{content:'';position:absolute;inset:4px 0 4px max(4px,env(safe-area-inset-left,0px));border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
@@ -276,8 +276,16 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   [data-look="panel"] #bar{border-radius:14px;border-top:0;padding-top:4px}[data-look="panel"] #mt{padding:0}
   [data-look="panel"] #tls{padding:0}
 }
-/* 高さの足りない横向き（Safari の欄が出ているとき・小さい iPhone）は値段とトレイの説明を省く */
-@media(max-height:365px) and (min-aspect-ratio:4/3){.tl em{display:none}#tls .tl b{width:40px;height:40px}.ft{height:40px}.ft::after{content:'';position:absolute;inset:-2px}#fda p small{display:none}#app.fm #fh{padding:4px 6px}}
+/* 幅の狭い横向き（閉じた iPhone Duo の横）：経営のメーターは名前を値の上に */
+@media(max-width:760px) and (min-height:421px) and (max-height:500px) and (min-aspect-ratio:4/3){#app.fm .ml{flex-wrap:wrap}#app.fm .ml i{flex:0 0 100%;line-height:1.1}#app.fm .ml u{display:none}#app.fm .mt{padding:3px 4px 6px;min-width:0}}
+/* 高さの足りない横向き（iPhone の Safari の横画面）：値段とトレイの説明を省く。播く作物はトレイの右に開く。答え合わせは列を広げて、ほかの値を省く */
+@media(max-height:365px) and (min-aspect-ratio:4/3){
+  .tl em{display:none}#tls .tl b{width:40px;height:40px}
+  .ft{height:38px;padding:2px 8px}.ft::after{content:'';position:absolute;inset:-3px}#app.fm #fh{padding:4px 6px}#app.fm #fda{min-height:0}#fda p:not(:only-child),#fda p small{display:none}
+  #app.fm #fda:has(.fsw){position:fixed;left:calc(var(--lw) + 232px);bottom:calc(8px + env(safe-area-inset-bottom,0px));width:168px;margin:0;padding:6px;box-sizing:border-box;border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
+  .fsw{grid-template-columns:1fr 1fr}
+  #app.qm{--rw:calc(248px + max(6px,env(safe-area-inset-right,0px)))}#app.qm #qb{width:248px}#qb .jw{margin-bottom:4px}.qs{display:none!important}
+}
 /* ---- 横長の大きい画面（PC・iPad の横・開いた iPhone Duo の横。main.ts の WIDE と同じ条件）：操作盤を右の列に置き、3D に高さを全部使う。
    上から日数と札（main.ts の dock が #hud を入れる）・メーター・詳細・道具。栽培は操作盤の高さを決めておき、札が出ても道具の位置を動かさない（縮むのは詳細だけで、足りない分は中を流す） */
 @media(min-width:900px) and (min-height:501px) and (min-aspect-ratio:6/5){
