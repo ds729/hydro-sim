@@ -238,6 +238,8 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 @media(max-width:720px){#hud{right:18px;width:auto}}
 /* ---- 横向きスマホ：左端にタブ、その右に日数とメーター、右端に道具を置き、3D に画面の高さを全部使う（main.ts の LAND と同じ条件）。経営は棚カードが長いので、メーターは上の段。
    左右の列は端まで塗らず、角の丸い板に載せる（拡大した 3D が下に来ても読めるように）。--lw・--rw は画面の端から測った左右の列の幅 */
+/* スマホの縦：開いた詳細の下になる「自動運転中」の札は隠す */
+@media(max-width:500px){#app.dto #au{visibility:hidden}}
 @media(max-height:500px) and (min-aspect-ratio:4/3){
   :root{--cw:440px;--lw:calc(58px + max(4px,env(safe-area-inset-left,0px)));--rw:calc(72px + max(6px,env(safe-area-inset-right,0px)))}
   #hud{right:auto;width:186px;left:calc(var(--lw) + 8px);top:6px;max-height:calc(100% - 12px)}
@@ -253,6 +255,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #bar>*{flex:none}.mt{padding:1px 6px 5px;min-height:44px}.mk{margin-top:4px}
   #grb{order:3;height:12px}#grb::before{top:3px;height:4px}#grb::after{inset:-2px 0 -30px}
   #dti{padding-top:8px}#app.qm #bar{background:none;box-shadow:none;border:0}
+  #app.dto #au{visibility:hidden} /* 詳細の板の下になる */
   #gd{max-width:min(360px,100%);margin-right:0}
   /* 右の道具・診断の選択肢 */
   #tls,#app.qm #qb{position:fixed;top:calc(4px + env(safe-area-inset-top,0px));bottom:calc(4px + env(safe-area-inset-bottom,0px));right:max(6px,env(safe-area-inset-right,0px));width:72px;padding:0;align-content:space-evenly;gap:0;background:var(--pn);border-radius:16px;box-shadow:0 2px 10px var(--sh)}
@@ -276,8 +279,8 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   [data-look="panel"] #bar{border-radius:14px;border-top:0;padding-top:4px}[data-look="panel"] #mt{padding:0}
   [data-look="panel"] #tls{padding:0}
 }
-/* 幅の狭い横向き（閉じた iPhone Duo の横）：経営のメーターは名前を値の上に */
-@media(max-width:760px) and (min-height:421px) and (max-height:500px) and (min-aspect-ratio:4/3){#app.fm .ml{flex-wrap:wrap}#app.fm .ml i{flex:0 0 100%;line-height:1.1}#app.fm .ml u{display:none}#app.fm .mt{padding:3px 4px 6px;min-width:0}}
+/* 幅の狭い横向き（閉じた iPhone Duo の横）：詳細は丸いボタンの手前まで広げる。経営のメーターは名前を値の上に */
+@media(max-width:760px) and (min-height:421px) and (max-height:500px) and (min-aspect-ratio:4/3){#app.dto:not(.fm) #bar{width:min(340px,calc(100% - var(--lw) - var(--rw) - 84px))}#app.fm .ml{flex-wrap:wrap}#app.fm .ml i{flex:0 0 100%;line-height:1.1}#app.fm .ml u{display:none}#app.fm .mt{padding:3px 4px 6px;min-width:0}}
 /* 高さの足りない横向き（iPhone の Safari の横画面）：値段とトレイの説明を省く。播く作物はトレイの右に開く。答え合わせは列を広げて、ほかの値を省く */
 @media(max-height:365px) and (min-aspect-ratio:4/3){
   .tl em{display:none}#tls .tl b{width:40px;height:40px}
