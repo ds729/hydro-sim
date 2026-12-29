@@ -64,14 +64,14 @@ button small{color:inherit;opacity:.8;font-weight:500}
 #crp{margin-top:-6px}#cn{font-size:14px;white-space:nowrap}#crp .bar{width:170px;height:5px;margin-top:7px;background:color-mix(in srgb,var(--fg) 14%,transparent)}
 /* 目標・警報・自動運転中の札 */
 #tg,#al,#au{align-self:stretch;background:var(--pn);border-radius:14px;padding:8px 12px;font-size:14px;box-shadow:0 2px 10px var(--sh)}
-#tg:empty,#al:empty,#au:empty,#app.qm #al,#app:is(.qm,.fm) #au{display:none}
+#tg:empty,#al:empty,#au:empty,#app:is(.qm,.alb) #al,.tvb #tg,#app:is(.qm,.fm) #au{display:none}
 :is(#tg,#al,#au) button{min-height:32px;padding:2px 12px;font-size:13px;border-radius:10px}:is(#tg,#al,#au) button::after{content:'';position:absolute;inset:-6px -2px}
-.th{display:flex;align-items:center;gap:8px}.th>b:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.th span{flex:none;display:flex;gap:6px}.th>b+b{flex:none}.tb{margin-top:8px}
+.th{display:flex;align-items:center;gap:8px}.th>b:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.th span{flex:none;display:flex;gap:6px}.th>b+b{flex:none}.tb{margin-top:8px}.tb button{padding:2px 0!important;white-space:nowrap}
 b.ok,.tv.ok>b{color:var(--okt)}b.ng{color:var(--ngt)}
-.tc{list-style:none;margin:4px 0 0;padding:0;line-height:1.55;font-size:13px}.tc li{display:flex;gap:4px}.tc i{font-style:normal;width:14px;flex:none;color:var(--mu)}.tc li.ok i{color:var(--okt)}.tc li.ng{color:var(--ngt)}.tc span{margin-left:auto;padding-left:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tc{list-style:none;margin:4px 0 0;padding:0;line-height:1.55;font-size:13px}.tc li{display:flex;gap:4px}.tc .ic{vertical-align:-2px}.tc i{font-style:normal;width:14px;flex:none;color:var(--mu)}.tc li.ok i{color:var(--okt)}.tc li.ng{color:var(--ngt)}.tc span{margin-left:auto;padding-left:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #al{background:color-mix(in srgb,var(--ng) 14%,var(--pn));box-shadow:0 0 0 1.5px var(--ngt),0 2px 10px var(--sh)}
 .alr{display:flex;align-items:center;justify-content:space-between;gap:8px}.alr b{color:var(--ngt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.alr span{font-size:13px;font-variant-numeric:tabular-nums}
-.alr button,.gdb button[data-fix]{background:var(--ngt);color:var(--on);flex:none}.alr button small,.gdb button[data-fix] small{display:inline;margin-left:4px;font-size:12px}
+.alr button,#gd button[data-fix]{background:var(--ngt);color:var(--on);flex:none}.alr button small,#gd button[data-fix] small{display:inline;margin-left:4px;font-size:12px}
 #au{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px}#au button{color:var(--au)}#au small{flex-basis:100%;font-size:12px}
 
 /* ---- 右下の丸いボタン（カメラ・速度）。位置は main.ts の layout() */
@@ -138,7 +138,7 @@ button.sr{background:none;border-radius:0;text-align:left}button.sr small{opacit
 .card{border-radius:14px;background:var(--pn);overflow:hidden}
 .jm{display:grid;grid-template-columns:repeat(4,1fr);padding:10px 14px;font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums}.jm b{font-size:18px;line-height:1.35;color:var(--fg)}.jm .wa b,.lh b.wa{color:var(--wat)}.jm .ng b,.lh b.ng{color:var(--ngt)}
 .jd .jn{display:grid;grid-template-columns:44px 1fr;gap:10px;margin:0;border-radius:0;font-size:15px}.jd .jh{line-height:23px;font-variant-numeric:tabular-nums}.jd .jn.u{grid-template-columns:auto 1fr}
-.jn{padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--pn);line-height:1.55;font-size:14px}.jn small{color:var(--mu)}.jn .jb,.gdb .jb{display:inline;margin-left:6px}
+.jn{padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--pn);line-height:1.55;font-size:14px}.jn small{color:var(--mu)}.jn .jb,.gdb .jb{display:inline;white-space:nowrap;margin-left:6px}
 .jw{margin-top:4px}.jw i{font-style:normal;font-size:12px;font-weight:700;color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:6px;padding:1px 6px;margin-right:6px}
 summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 .jn.o{background:color-mix(in srgb,var(--wa) 12%,var(--pn))}.jn.ng{background:color-mix(in srgb,var(--ng) 12%,var(--pn))}.jn.u{background:color-mix(in srgb,var(--au) 9%,var(--pn))}
@@ -156,7 +156,7 @@ summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 .sx{font-style:normal;font-size:12px;padding:0 6px;border-radius:6px;white-space:nowrap;margin:0 2px;background:color-mix(in srgb,currentColor 12%,transparent)}.sx.checked{color:var(--okt)}.sx.estimate{color:var(--wat)}.sx.unverified{color:var(--mu)}.sx.game{color:var(--au)}
 .zlg{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bt);color:var(--mu);line-height:1.7;font-size:13px}.zlg b{color:var(--fg)}
 .zr{width:100%;border-collapse:collapse}.zr tr:last-child td{border:0}.zr td{padding:9px 14px;border-bottom:1px solid var(--ln);vertical-align:top}.zr td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.zr tr.un{color:var(--mu)}
-.nb{margin:8px 0;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--wa) 20%,transparent);color:var(--wat);font-weight:600}
+.nb{display:flex;align-items:center;gap:8px;margin:8px 0;padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--wa) 20%,transparent);color:var(--wat);font-weight:600}
 #zclr{margin-top:8px;color:var(--ngt)}
 /* 自動制御ルール */
 .rn{margin:10px 4px 14px}#rup .jm{grid-template-columns:repeat(3,1fr)}.card:is(.jm,.nx,.lane)>*{border:0}#rup .sr>.seg{width:150px}#rup .rb button:not(.on){background:var(--pn)}
@@ -203,11 +203,11 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 .gdno #gd{display:none!important}
 #gd.t-guide{--sp:var(--wat)}#gd.t-alarm{--sp:var(--ngt)}#gd.t-offer{--sp:var(--au)}
 #gd .spk{font-size:13px;font-weight:700;color:var(--sp);margin-bottom:2px}
-.gdb{overflow-y:auto;min-height:0;overscroll-behavior:contain}.gdb p{margin:4px 0}.gdb>b:first-child{font-size:17px}.gdb h2{margin:0 0 4px;font-size:22px}.gdb .g{margin-top:10px}.gdb .gj{margin-top:8px}
+.gdb{overflow-y:auto;min-height:0;overscroll-behavior:contain}.gdb p{margin:4px 0}.gdb>b:first-child{font-size:17px}.gdb h2{margin:0 0 4px;font-size:22px}.gdb p+b{display:inline-block;margin-top:6px}.gda{margin-top:10px}.gda>small{margin:8px 0 4px}.gda .g3 button{padding:8px 0;font-size:14px;white-space:nowrap}.gda .g button:last-child:nth-child(odd){grid-column:1/-1}
 .gdf{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px}.gdf button{min-width:96px}.gdf .gpg{margin-right:auto}
 .gtt{position:absolute;left:20px;right:20px;bottom:4px;height:3px;border-radius:2px;background:var(--sp);opacity:.45;transform-origin:left;transform:scaleX(0)}#gd.tt .gtt{animation:ttl var(--ttl) linear forwards}@keyframes ttl{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #gd .ls{font-size:14px;margin:10px 0 4px}#gd .ls b{display:block;color:var(--mu);font-weight:600}#gd table{width:100%;margin:0 0 6px;font-size:14px;border-collapse:collapse}#gd td{padding:2px 0}#gd td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.tv{border-top:1px solid var(--ln);padding-top:10px;margin-top:6px;font-size:14px}.gdb>.tv:first-child{border:0;padding-top:0;margin-top:0}.tv>b{font-size:17px;display:block}
+.tv{border-top:1px solid var(--ln);padding-top:10px;margin-top:6px;font-size:14px}.gdb>.tv:first-child{border:0;padding-top:0;margin-top:0}.tv>b{font-size:17px;margin-right:4px}.tv .jw{margin-top:8px}
 /* 案内で光らせる部品 */
 .hl{border-radius:16px;box-shadow:0 0 0 3px var(--wa)!important;animation:hl 1.2s ease-in-out infinite}@keyframes hl{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--wa) 40%,transparent)}}
 

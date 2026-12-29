@@ -101,8 +101,8 @@ export class Guide {
     if (this.stage === 'end') return;
     if (s.result) { this.end(); return; }
     if (this.stage === 'intro') {
-      this.show('<b>ようこそ！ラディッシュを1トレイ、8日で育てます</b><p>光っているのが養液の EC（肥料の濃さ）・pH・液量。棒が今の値で、<b>緑の帯が適正</b>。外れると黄・赤になるので、道具で戻します。時間は右の丸いボタンで止める・動かす、長押しで速さを選べます。</p>'
-        + '<div class="g"><button data-ga="start" class="on">はじめる</button><button data-ga="skip">案内なしで</button></div>', ['#mt']);
+      this.show('<b>ようこそ！ラディッシュを1トレイ、8日で育てます</b><p>光っているのが養液の EC（肥料の濃さ）・pH・液量。棒が今の値で、<b>緑の帯が適正</b>。外れると黄・赤になるので、道具で戻します。時間は右の丸いボタンで止める・動かす、長押しで速さを選べます。</p>', ['#mt'],
+        '<div class="g"><button data-ga="start" class="on">はじめる</button><button data-ga="skip">案内なしで</button></div>');
       return;
     }
     const prev = this.active;
@@ -136,13 +136,13 @@ export class Guide {
   }
 
   /** 吹き出しの中身と光らせる部品を変える（同じなら触らない） */
-  private show(html: string, targets: string[]) {
+  private show(html: string, targets: string[], actions = '') {
     const key = html + targets.join();
     if (key === this.html) return;
     this.html = key;
-    // 吹き出しの key は見出しごと（困りごとが替わったら文字送りし直す。「直したら時間が進みます」の出し入れでは送り直さない）
+    // 吹き出しの key は見出しごと（困りごとが替わったら出し直す。「直したら時間が進みます」の出し入れでは中身だけ替える）
     const head = /<b>(.*?)<\/b>/.exec(html)?.[1] ?? '';
-    this.hooks.say(html ? { key: 'guide:' + head, speaker: '作業手順書', tone: 'guide', prio: 20, closable: false, pages: [html], on: b => this.onButton(b) } : null);
+    this.hooks.say(html ? { key: 'guide:' + head, speaker: '作業手順書', tone: 'guide', prio: 20, closable: false, pages: [html], actions, on: b => this.onButton(b) } : null);
     for (const el of document.querySelectorAll('.hl')) el.classList.remove('hl');
     for (const t of targets) document.querySelector(t)?.classList.add('hl');
   }

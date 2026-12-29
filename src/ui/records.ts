@@ -2,6 +2,7 @@
 // ここは自由に遊んだときの記録：栽培は作物ごとの最高品質・最高利益、自動制御（v1.1）は作物ごとの無人の回の品質・資材費・自動の操作回数、
 // 症状診断は最高の正答数、経営は最高の月の利益と評判
 
+import { icon, type IconName } from './icons';
 import { gradeOf, type Result } from '../sim';
 import { readStore, writeStore } from './store';
 
@@ -98,6 +99,9 @@ const save = () => writeStore(KEY, JSON.stringify(bests));
 
 export const getBests = (): Readonly<Bests> => bests;
 
+/** 自己ベストを更新した札 */
+const badge = (text: string, ic: IconName = 'cup') => `<div class="nb">${icon(ic, 18)}<span>${text}</span></div>`;
+
 const UP_NAME = { quality: '品質', profit: '利益', supplies: '資材費', ops: '自動の操作の回数' } as const;
 
 /** 自由に遊んだ収穫を記録し、更新したら結果画面に出す一文を返す。n は養液に手を入れた回数と自動の操作の回数 */
@@ -105,14 +109,14 @@ export function recordGrow(crop: string, r: Result, n: { manual: number; auto: n
   const up = updateGrow(bests, crop, r), upAuto = updateAuto(bests, crop, r, n);
   if (!up.length && !upAuto.length) return '';
   save();
-  return (up.length ? `<div class="nb">🏆 自己ベスト更新：${up.map(k => UP_NAME[k]).join('・')}</div>` : '')
-    + (upAuto.length ? `<div class="nb">⚙ 自動制御の自己ベスト更新：${upAuto.map(k => UP_NAME[k]).join('・')}</div>` : '');
+  return (up.length ? badge(`自己ベスト更新：${up.map(k => UP_NAME[k]).join('・')}`) : '')
+    + (upAuto.length ? badge(`自動制御の自己ベスト更新：${upAuto.map(k => UP_NAME[k]).join('・')}`, 'sliders') : '');
 }
 
 export function recordQuiz(score: number, of: number): string {
   const up = updateQuiz(bests, score, of);
   save();
-  return up ? '<div class="nb">🏆 自己ベスト更新</div>' : `<small>自己ベスト ${bests.quiz!.best} 問</small>`;
+  return up ? badge('自己ベスト更新') : `<small>自己ベスト ${bests.quiz!.best} 問</small>`;
 }
 
 export function recordFarm(month: number, profit: number, reputation: number): boolean {

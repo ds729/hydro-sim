@@ -8,7 +8,6 @@ export interface Symptom {
   name: string;
   /** 原因の短い名前（例：EC高）。診断の選択肢に使う */
   label: string;
-  icon: string;
   /** 見た目の特徴 */
   look: string;
   /** 操作によらず自然に起きたときの原因（観察メモで、直近の操作が原因でないときに出す） */

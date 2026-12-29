@@ -2,7 +2,7 @@
 
 import { CROPS, type Result } from '../sim';
 import type { Msg } from './bubble';
-import { SYMPTOMS } from './symptoms';
+import { SYMPTOMS, symptomDot } from './symptoms';
 
 /** 品質を下げた原因（品質の低下分が 1% 以上のものを大きい順に3つまで） */
 function lossHtml(r: Result): string {
@@ -10,7 +10,7 @@ function lossHtml(r: Result): string {
   if (!top.length) return '<div class="ls"><b>品質を下げた原因</b>なし。ずっと適正帯に保てました。</div>';
   return '<div class="ls"><b>品質を下げた原因</b>' + top.map(l => {
     const sy = SYMPTOMS[l.key];
-    return `${sy.icon} ${sy.label}（${sy.name}） −${(l.value * 100).toFixed(0)}%`;
+    return `${symptomDot(l.key)}${sy.label}（${sy.name}） −${(l.value * 100).toFixed(0)}%`;
   }).join('<br>') + '</div>';
 }
 
@@ -23,22 +23,23 @@ const TITLE: Record<Result['outcome'], (r: Result) => [string, string]> = {
 /**
  * 結果の吹き出し（名札は栽培日誌。1ページ目に等級と品質を下げた原因、2ページ目に収量・お金と次の選択肢）。
  * onRestart には次に育てる作物を渡す（「もう一度」は同じ作物、下の段で別の作物）。
- * 課題中は task を渡し、選択肢を課題の判定（verdictHtml。ボタンは data-ta）に替える。note は自己ベストの更新など
+ * 課題中は task を渡し、課題の判定（verdictHtml）を足し、選択肢を actions（ボタンは data-ta）に替える。note は自己ベストの更新など
  */
-export function resultMsg(r: Result, crop: string, onRestart: (crop: string) => void, task?: { html: string; onAction: (a: string) => void }, note = ''): Msg {
+export function resultMsg(r: Result, crop: string, onRestart: (crop: string) => void, task?: { html: string; actions: string; onAction: (a: string) => void }, note = ''): Msg {
   const [title, sub] = TITLE[r.outcome](r), c = r.costs, yen = (v: number) => `¥${Math.round(v).toLocaleString()}`;
+  // 利益は先頭に（低い画面では表の下の方がスクロールしないと見えない）
   const money = '<table>'
+    + `<tr><td><b>利益</b></td><td><b>${r.profit < 0 ? '−' : ''}${yen(Math.abs(r.profit))}</b></td></tr>`
     + `<tr><td>収量（1トレイ）</td><td>${r.yieldG.toFixed(0)} g</td></tr><tr><td>売上（直売）</td><td>${yen(r.sales)}</td></tr>`
     + `<tr><td>種・培地</td><td>−${yen(c.seed + c.medium)}</td></tr><tr><td>電気代</td><td>−${yen(c.power)}</td></tr>`
     + `<tr><td>包装</td><td>−${yen(c.pack)}</td></tr><tr><td>養液・調整剤</td><td>−${yen(c.supplies)}</td></tr>`
-    + `<tr><td><b>利益</b></td><td><b>${r.profit < 0 ? '−' : ''}${yen(Math.abs(r.profit))}</b></td></tr>`
     + '</table><small class="rn">家賃・人件費は含めない。経営モードと同じ単価・費用（推定）</small>';
-  const next = task ? task.html : `<div class="g"><button data-crop="${crop}" class="on">もう一度育てる</button></div>`
-    + `<small>別の作物で</small><div class="g">${Object.entries(CROPS).filter(([id]) => id !== crop)
+  const actions = task ? task.actions : `<button data-crop="${crop}" class="wd on">もう一度育てる</button>`
+    + `<small>別の作物で</small><div class="g3">${Object.entries(CROPS).filter(([id]) => id !== crop)
       .map(([id, c]) => `<button data-crop="${id}">${shortName(c.name)}</button>`).join('')}</div>`;
   return {
     key: `result:${r.outcome}:${crop}:${r.quality}:${r.profit}`, speaker: '栽培日誌', tone: 'result', prio: 40, closable: false,
-    pages: [`<h2>${title}</h2><div>${sub}</div>${note}${lossHtml(r)}`, `<div class="rs">${money}${next}</div>`],
+    pages: [`<h2>${title}</h2><div>${sub}</div>${note}${lossHtml(r)}`, `<div class="rs">${money}${task?.html ?? ''}</div>`], actions,
     on: b => {
       if (b.dataset.crop) onRestart(b.dataset.crop);
       else if (b.dataset.ta && task) task.onAction(b.dataset.ta);

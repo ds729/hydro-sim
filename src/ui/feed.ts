@@ -66,12 +66,12 @@ export class Feed {
   }
 
   /** 観察メモの吹き出し：初めての種類は時間を止める */
-  private memo(e: SimEvent | FarmEvent, key: string, speaker: string, html: string, journal: string) {
+  private memo(e: SimEvent | FarmEvent, key: string, speaker: string, html: string, log: string) {
     if (this.sinks.quiet?.()) return;
     const kind = memoKind(e), first = !this.seen.has(kind);
     this.seen.add(kind);
     this.sinks.bubble({
-      key, speaker, tone: 'memo', prio: 10, pages: [html + `<small class="gj">${journal}</small>`],
+      key, speaker, tone: 'memo', prio: 10, log, pages: [html],
       ...(first ? { pause: 'stop' as const } : { ttl: MEMO_TTL }),
     });
   }
@@ -82,7 +82,7 @@ export class Feed {
       const r = growRoute(e);
       if (r === 'memo' && (e.kind === 'advice' || e.kind === 'hypoxia')) {
         const html = e.kind === 'advice' ? adviceHtml(e, cropSpec(s)) : hypoxiaHtml(e);
-        this.memo(e, `memo:${e.hour}:${memoKind(e)}`, '栽培日誌', html, '「記録」でいつでも読み返せる');
+        this.memo(e, `memo:${e.hour}:${memoKind(e)}`, '栽培日誌', html, '記録');
       } else if (r === 'notice' && e.kind !== 'advice' && e.kind !== 'hypoxia') {
         if (e.kind === 'command' && e.auto) {
           // 自動の操作は続けて起きたら1つにまとめて数える
@@ -104,13 +104,13 @@ export class Feed {
       if (!row) continue;
       if (r === 'memo') {
         // 同じ時刻の同じ種類（棚の苗がまとめて枯れたなど）は1つの吹き出しに
-        this.memo(e, `fmemo:${e.hour}:${memoKind(e)}`, '経営の記録', `<b class="jt">${row.mark}<span>${row.text}</span></b>${row.memo ?? ''}`, '「帳簿」の記録でいつでも読み返せる');
+        this.memo(e, `fmemo:${e.hour}:${memoKind(e)}`, '経営の記録', `<b class="jt">${row.mark}<span>${row.text}</span></b>${row.memo ?? ''}`, '帳簿');
       } else if (r === 'offer' && e.kind === 'offer') {
         const offer = e.offer;
         this.sinks.bubble({
           key: `offer:${offer}`, speaker: 'ファクス', tone: 'offer', prio: 15, pause: 'stop',
-          pages: [`<b>${row.text}</b>${row.memo ?? ''}<div class="g"><button data-ans="accept" class="on">受ける</button><button data-ans="decline">断る</button></div>`
-            + '<small class="gj">「わかった」で閉じると、あとで「帳簿」の契約から答えられる。</small>'],
+          pages: [`<b>${row.text}</b>${row.memo ?? ''}`],
+          actions: '<div class="g3"><button data-ans="accept" class="on">受ける</button><button data-ans="decline">断る</button><button data-bn="close">あとで</button></div>', closable: false,
           on: b => { if (b.dataset.ans) send({ type: b.dataset.ans === 'accept' ? 'accept' : 'decline', offer }); },
         });
       } else {

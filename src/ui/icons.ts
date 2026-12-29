@@ -44,6 +44,7 @@ const PATHS = {
   truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7.500" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/>',
   bin: '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
   warn: '<path d="M12 4l9 16H3zM12 10v4.500M12 17.300v.2"/>',
+  cup: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 14v4M8 20h8"/>',
   yen: '<path d="M6 4l6 8 6-8M12 12v8M7 13h10M7 17h10"/>',
 } as const;
 export type IconName = keyof typeof PATHS;

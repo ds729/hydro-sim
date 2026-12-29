@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand, applyFarmCommand, createFarm, farmTick, setRules, startScenario, templateRules, tick, type SimState } from '../sim';
+import { applyCommand, applyFarmCommand, createFarm, farmTick, setRules, startScenario, templateRules, tick, type FacilityState, type SimState } from '../sim';
+import { alarmMsg, alarms } from './alarm';
 import { BubbleQueue, type Msg } from './bubble';
 import { logHtml } from './farmlog';
 import { Feed, farmRoute, growRoute } from './feed';
@@ -39,6 +40,43 @@ describe('吹き出しの順番（v1.2 区切り5）', () => {
     q.close('r');
     // a・b・c のうち a が捨てられている
     expect(q.current()?.key).toBe('b');
+  });
+});
+
+describe('観察メモをまとめる・警報のボタン（v1.4）', () => {
+  const memo = (key: string, pause?: 'stop'): Msg => ({ ...msg(key, 10), log: '記録', ...(pause ? { pause } : { ttl: 15 }) });
+
+  it('続けて来た観察メモは1つにまとめて残りを数え、1回で閉じる。ほかの物はまとめない', () => {
+    const q = new BubbleQueue();
+    for (const k of ['a', 'b', 'c', 'b']) q.push(memo(k));
+    q.push(msg('offer', 15));
+    expect(q.current()?.key).toBe('offer');
+    expect(q.rest()).toBe(0);
+    q.close('offer');
+    expect([q.current()?.key, q.rest(), q.waiting()]).toEqual(['a', 2, 0]);
+    q.close('a');
+    expect(q.current()).toBeNull();
+  });
+
+  it('時間を止める物（初めての症状）が後から来たら、そちらを出す', () => {
+    const q = new BubbleQueue();
+    q.push(memo('a'));
+    q.push(memo('b', 'stop'));
+    q.push(memo('c', 'stop'));
+    expect([q.current()?.key, q.current()?.pause, q.rest()]).toEqual(['b', 'stop', 2]);
+  });
+
+  it('警報：止まったポンプが1つなら「直す」で閉じ、2つ以上なら開いたまま続けて直せる。停電だけなら「わかった」', () => {
+    const press = { dataset: { fix: 'r1' } } as unknown as HTMLButtonElement, fixed: string[] = [];
+    const make = (outage: number, down: string[]) => alarmMsg(alarms({ outage, pumpDown: down } as unknown as FacilityState, [['r1', '棚1'], ['r2', '棚2']]), { onFix: id => fixed.push(id) });
+    const one = make(3, ['r1']), two = make(0, ['r1', 'r2']);
+    expect(one.closable).toBe(false);
+    expect(one.actions!.match(/<button/g)).toHaveLength(2);
+    expect(one.on!(press)).toBe(false);
+    expect(two.actions).toContain('棚2を直す');
+    expect(two.on!(press)).toBe(true);
+    expect(fixed).toEqual(['r1', 'r1']);
+    expect(make(3, []).closable).toBe(true);
   });
 });
 
@@ -96,7 +134,7 @@ describe('記録の振り分け（v1.2 区切り5）', () => {
     feed.farm(f, c => sent.push(c));
     const m = out.bubbles[0];
     expect(m.speaker).toContain('ファクス');
-    expect(m.pages[0]).toContain('data-ans="accept"');
+    expect(m.actions).toContain('data-ans="accept"');
     m.on!({ dataset: { ans: 'accept' } } as unknown as HTMLButtonElement);
     expect(sent).toEqual([{ type: 'accept', offer: 'deli' }]);
   });

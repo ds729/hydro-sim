@@ -19,7 +19,7 @@ import { markSeen, markSeenFromLog, openZukan, type Tab } from './ui/zukan';
 import { recordFarm, recordGrow, recordQuiz } from './ui/records';
 import { alarmed, alarmHtml, alarmMsg, alarms, type Alarm } from './ui/alarm';
 import { Sound, soundsOf } from './ui/sound';
-import { goalHtml, noRecords, openTasks, recordTask, verdictHtml, verdictMsg } from './ui/tasks';
+import { goalHtml, noRecords, openTasks, recordTask, VERDICT_ACTIONS, verdictHtml, verdictMsg } from './ui/tasks';
 import { Guide } from './ui/guide';
 import { RulePanel, activeRules, loadRuleSet } from './ui/rules';
 import { onMeter } from './ui/meters';
@@ -315,7 +315,7 @@ function hear(log: readonly { kind: string }[], fs: { outage: number; pumpDown: 
   for (const n of names) if (n !== 'alarm' || fs.outage > 0 || fs.pumpDown.length) sound.play(n);
 }
 
-// 警報：起きたら制御盤の吹き出し（時間を止め、閉じたら ×1）、続いている間は HUD の上に1行の札（止まったポンプの「🔧 直す」）。
+// 警報：起きたら制御盤の吹き出し（時間を止め、閉じたら ×1）、閉じてもまだ続いていれば左上に1行の札（止まったポンプの「直す」）。
 // 札は中身が変わったときだけ書き換える（押している最中のボタンを作り直さない）
 const al = $('al');
 /** 吹き出しで知らせた警報（モード＋警報の key）。終わったら外し、また起きたら知らせ直す */
@@ -378,19 +378,25 @@ function layout() {
   const w = app.clientWidth, h = app.clientHeight, o = app.getBoundingClientRect();
   const box = (id: string) => { const r = $(id).getBoundingClientRect(); return new DOMRect(r.x - o.x, r.y - o.y, r.width, r.height); };
   const land = LAND.matches, phone = MOBILE.matches && !land;
-  const hb = box('hud'), bb = box('bar');
+  const bb = box('bar');
   // 下に出す物（吹き出し・通知・丸いボタン）の下の端：操作盤の上。横向きスマホは画面の下で、左の端がタブの右、右の端が道具（診断は選択肢）の左
   const floor = land ? h : bb.top, right = land ? w - box(mode === 'quiz' ? 'qb' : 'tls').left : 0, left = land ? box('tabs').right : 0;
+  // 引き出しを開いて上に読める高さが残らないときは、吹き出しを引っ込める（閉じると戻る）
+  const away = $('dt').offsetHeight > 0 && (land || floor < 280);
+  app.classList.toggle('gdno', away);
+  // 警報を吹き出しで読んでいる間は、同じことを書いた左上の札を出さない
+  app.classList.toggle('alb', bubble.current?.tone === 'alarm' && !away);
+  // 結果・課題の判定を吹き出しで読んでいる間も、同じ中身の目標の札を出さない
+  app.classList.toggle('tvb', bubble.current?.tone === 'result' && !away);
+  const hb = box('hud');
   const gd = $('gd').style, nt = $('nt').style, fab = $('fab').style;
   // 横向きの経営は、上のメーターの段の下に警報・目標の札が並ぶ
   const hx = box('hx'), bar = mode === 'farm' ? Math.max(bb.bottom, hx.height ? hx.bottom : 0) : 0;
   // 横向きの吹き出しは左上の列と丸いボタンの間（狭ければ列に重ねる。経営はメーターの段の下まで）
   const beside = hb.right + 8, gl = land && w - right - 98 - beside >= 280 ? beside : left + 12;
   Object.assign(gd, { left: gl + 'px', right: right + (land ? 98 : 12) + 'px', bottom: h - floor + 12 + 'px', maxHeight: floor - (land ? (mode === 'farm' ? bb.bottom + 20 : 24) : 60) + 'px' });
-  // 引き出しを開いて上に読める高さが残らないときは、吹き出しを引っ込める（閉じると戻る）
-  app.classList.toggle('gdno', $('dt').offsetHeight > 0 && (land || floor < 280));
   const gb = box('gd'), over = gb.height > 0 ? gb.top : floor;
-  // 吹き出しを出している間は、丸いボタンと通知をその上に逃がす（PC は吹き出しの幅が狭いので重ならない）
+  // 吹き出しを出している間は、丸いボタンをその上に逃がす（PC は吹き出しの幅が狭いので重ならない）
   const clash = !land && gb.height > 0 && gb.right > w - right - 96, base = clash ? over : phone ? floor : land ? h : bb.bottom;
   Object.assign(fab, { right: right + 14 + 'px', bottom: h - base + 14 + 'px' });
   // 逃がした先が左上の札に重なるなら、カメラ、次に速度の順で隠す（吹き出しを読む間・引き出しを開いている間・小さい画面で札が出ている間）
@@ -398,7 +404,8 @@ function layout() {
   const room = base - (lifted && hb.right > w - right - 96 ? hb.bottom : 0);
   $('cmw').classList.toggle('no', room < 146);
   $('fab').classList.toggle('no', room < 86);
-  Object.assign(nt, { left: left + 14 + 'px', right: right + 96 + 'px', bottom: h - over + 14 + 'px' });
+  // 通知は操作盤のすぐ上。吹き出しを読んでいる間は隠し、横向きの経営では左の列のトレイに重ねない
+  Object.assign(nt, { left: (land && mode === 'farm' ? hb.right + 8 : left + 14) + 'px', right: right + 96 + 'px', bottom: h - floor + 14 + 'px', visibility: gb.height > 0 ? 'hidden' : '' });
   // 引き出しで上に伸びても 3D の領域は変えない（上に重ねる）
   const top = bb.top + $('dt').offsetHeight;
   const safes: Rect[] = land ? landSafes(hb, left, w - right, box('cv').bottom, bar)
@@ -586,7 +593,7 @@ function loop(now: number) {
     if (dirty || sinceHud > 0.1) { hud.update(s); updateAlarm(); updateTask(); rules.refresh(); dirty = false; sinceHud = 0; }
     if (s.result && !resultShown) {
       resultShown = true;
-      const t = task && taskVerdict ? { html: verdictHtml(scenarioById(task.id), taskVerdict), onAction: taskAction } : undefined;
+      const t = task && taskVerdict ? { html: verdictHtml(scenarioById(task.id), taskVerdict), actions: VERDICT_ACTIONS, onAction: taskAction } : undefined;
       // 自由に遊んだ収穫は自己ベストに（課題は課題の記録）
       bubble.push(resultMsg(s.result, s.crop.id, restart, t, t ? '' : recordGrow(s.crop.id, s.result, { manual: manualCount(s), auto: autoCount(s) })));
       if (s.result.outcome === 'harvest') sound.play('harvest');

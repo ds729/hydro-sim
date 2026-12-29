@@ -149,7 +149,7 @@ export class Monitor {
     x.fillRect(0, 0, W, 46);
     x.fillStyle = '#fff';
     x.font = 'bold 22px sans-serif';
-    x.fillText('⚠ ' + text, 16, 31);
+    x.fillText('警報　' + text, 16, 31);
   }
 
   /** 停電：画面が消える（制御盤とモニタは非常用電源につながっていない設定） */

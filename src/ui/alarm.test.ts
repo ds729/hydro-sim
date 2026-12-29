@@ -18,7 +18,8 @@ describe('警報', () => {
     expect(html).not.toContain('非常用電源');
     const msg = alarmMsg(list, { onFix: () => {} });
     expect(msg.pages.join()).toContain('非常用電源');
-    expect(msg.pages.join()).toContain('data-fix="rack2"');
+    expect(msg.actions).toContain('data-fix="rack2"');
+    expect(msg.actions).not.toContain('data-fix="rack1"');
     expect(msg.pause).toBe('slow');
   });
 

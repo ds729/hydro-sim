@@ -4,7 +4,7 @@
 import { BUSINESS, CROPS, SCENARIOS, SUPPLIES } from '../src/sim';
 import { icon } from '../src/ui/icons';
 import { TOOLS } from '../src/ui/tools';
-import { SYMPTOMS } from '../src/ui/symptoms';
+import { SYMPTOMS, symptomDot } from '../src/ui/symptoms';
 import pkg from '../package.json';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -26,7 +26,7 @@ $('tools').innerHTML = '<tr><th>キー</th><th>道具</th><th>効き目</th><th>
   }).join('');
 
 $('symptomTable').innerHTML = '<tr><th>状態</th><th>見た目</th><th>よくある原因</th><th>対処</th></tr>'
-  + Object.values(SYMPTOMS).map(s => `<tr><td>${s.icon} ${s.label}<small>${s.name}</small></td><td>${s.look}</td><td>${s.natural}</td><td>${s.fix}</td></tr>`).join('');
+  + Object.entries(SYMPTOMS).map(([id, s]) => `<tr><td>${symptomDot(id)}${s.label}<small>${s.name}</small></td><td>${s.look}</td><td>${s.natural}</td><td>${s.fix}</td></tr>`).join('');
 
 $('contracts').innerHTML = '<tr><th>取引先</th><th>作物</th><th>量</th><th>納品日</th></tr>'
   + BUSINESS.contracts.map(c => `<tr><td>${c.name}</td><td>${short(CROPS[c.crop].name)}</td><td>${c.grams}g</td><td>毎週${WD[c.weekday]}（${c.startDay}日目から）</td></tr>`).join('');

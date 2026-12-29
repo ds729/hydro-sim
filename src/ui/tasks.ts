@@ -2,6 +2,7 @@
 // 達成の記録と自己ベストはこのブラウザに保存する
 
 import { CROPS, SCENARIOS, scenarioById, type GoalCheck, type Scenario, type Verdict } from '../sim';
+import { icon } from './icons';
 import type { Msg } from './bubble';
 import { qualityText, yen } from './records';
 import { shortName } from './result';
@@ -81,14 +82,14 @@ function checkText(c: GoalCheck): [string, string] {
   }
 }
 
-/** 上限の条件（途中で超えたら ✗ が決まる。超えるまでは ✓） */
+/** 上限の条件（途中で超えたら「だめ」が決まる。超えるまでは「できた」） */
 const UPPER: GoalCheck['key'][] = ['maxSupplies', 'maxMisses', 'maxManual', 'maxAuto'];
 
-/** 条件の一覧。進行中で未達成の条件は「・」、決まったら ✓ / ✗ */
+/** 条件の一覧。左の印は、できた＝チェック・だめ＝ばつ・進行中で未達成＝「・」 */
 export function checksHtml(v: Verdict): string {
   return '<ul class="tc">' + v.checks.map(c => {
-    const [t, val] = checkText(c), mark = c.ok ? '✓' : v.status === 'running' && !UPPER.includes(c.key) ? '・' : '✗';
-    return `<li class="${mark === '✓' ? 'ok' : mark === '✗' ? 'ng' : ''}"><i>${mark}</i>${t}<span>${val}</span></li>`;
+    const [t, val] = checkText(c), mark = c.ok ? 'ok' : v.status === 'running' && !UPPER.includes(c.key) ? '' : 'ng';
+    return `<li class="${mark}"><i>${mark ? icon(mark === 'ok' ? 'check' : 'close', 14, 2.5) : '・'}</i>${t}<span>${val}</span></li>`;
   }).join('') + '</ul>';
 }
 
@@ -104,21 +105,23 @@ export function goalHtml(sc: Scenario, v: Verdict): string {
     + '<div class="g3 tb"><button data-ta="retry">もう一度</button><button data-ta="list">一覧</button><button data-ta="quit" title="課題を終えて、元の続きに戻る">終える</button></div>';
 }
 
-/** 結果の判定（結果画面・課題の終わりの窓）。ボタンは data-ta */
+/** 判定のあとの選択肢（ボタンは data-ta） */
+export const VERDICT_ACTIONS = '<div class="g3"><button data-ta="retry">もう一度</button><button data-ta="list">課題の一覧</button><button data-ta="quit" title="課題を終えて、元の続きに戻る">元の続きへ</button></div>';
+
+/** 結果の判定（結果の吹き出し・課題の終わりの吹き出し） */
 export function verdictHtml(sc: Scenario, v: Verdict): string {
-  const head = v.status === 'cleared' ? '🎉 課題 達成！' : '課題 未達', best = records[sc.id]?.best;
+  const head = v.status === 'cleared' ? '達成！' : '未達', best = records[sc.id]?.best;
   const bestLine = best === null || best === undefined ? ''
-    : `<small>${improved === sc.id && v.score === best ? '🏆 自己ベスト更新：' : '自己ベスト：'}${bestText(sc.id, best)}</small>`;
-  return `<div class="tv ${v.status === 'cleared' ? 'ok' : 'ng'}"><b>${head}</b><small>${sc.title}</small>${checksHtml(v)}${bestLine}`
-    + (v.status === 'cleared' ? '' : `<small>💡 ${sc.hint}</small>`)
-    + '<div class="g"><button data-ta="retry">もう一度挑戦</button><button data-ta="list">課題の一覧</button></div>'
-    + '<button data-ta="quit" style="width:100%;margin-top:4px">課題を終える（元の続きに戻る）</button></div>';
+    : `<small>${improved === sc.id && v.score === best ? '自己ベスト更新：' : '自己ベスト：'}${bestText(sc.id, best)}</small>`;
+  return `<div class="tv ${v.status === 'cleared' ? 'ok' : 'ng'}"><b>${head}</b>「${sc.title}」${checksHtml(v)}${bestLine}`
+    + (v.status === 'cleared' ? '' : `<div class="jw"><i>ヒント</i>${sc.hint}</div>`)
+    + '</div>';
 }
 
 /** 課題の終わりの吹き出し（症状診断・経営。栽培は結果の吹き出しに入れる）。「わかった」で閉じて結果を見られる */
 export function verdictMsg(sc: Scenario, v: Verdict, onAction: (a: string) => void): Msg {
   return {
-    key: `verdict:${sc.id}:${v.status}:${v.score}`, speaker: '課題', tone: 'result', prio: 40, pages: [verdictHtml(sc, v)],
+    key: `verdict:${sc.id}:${v.status}:${v.score}`, speaker: '課題', tone: 'result', prio: 40, pages: [verdictHtml(sc, v)], actions: VERDICT_ACTIONS,
     on: b => { if (b.dataset.ta) onAction(b.dataset.ta); else return true; },
   };
 }
