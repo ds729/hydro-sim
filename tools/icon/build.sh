@@ -1,5 +1,5 @@
 #!/bin/sh
-# ホーム画面のアイコン（v1.3）を public/icons/icon.svg から PNG に書き出す。
+# ホーム画面のアイコン（v1.4 で差し替え）を public/icons/icon.svg から PNG に書き出す。
 # 512 を headless Chrome で描き、小さいサイズは ImageMagick で縮める（Homebrew の imagemagick）
 # 使い方：sh tools/icon/build.sh
 set -e

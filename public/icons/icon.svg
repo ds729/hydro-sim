@@ -1,24 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<!-- ホーム画面のアイコン（v1.3）：浮きトレイの栽培槽と、ハート形の子葉の苗。フラットシェーディングの面。
-     中身は中心から半径 200px 以内（maskable の安全域）。PNG は tools/icon/build.sh で書き出す -->
-<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f2e8"/><stop offset="1" stop-color="#e6dccb"/></linearGradient></defs>
+<!-- ホーム画面のアイコン（v1.4「適正帯の苗」）：メーターの帯が浮きトレイになり、緑（適正）の所から苗が育って、下の養液に根を張る。
+     中身は中心から半径 205px 以内（maskable の安全域）。PNG は tools/icon/build.sh で書き出す -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa872"/><stop offset="1" stop-color="#2a8258"/></linearGradient>
+<clipPath id="band"><rect x="101" y="331" width="310" height="34" rx="17"/></clipPath>
+</defs>
 <rect width="512" height="512" fill="url(#bg)"/>
-<!-- 栽培槽：枠・養液・根 -->
-<rect x="128" y="262" width="256" height="144" rx="24" fill="#c9b89a"/>
-<rect x="146" y="290" width="220" height="98" rx="14" fill="#3fa7c4"/>
-<polygon points="146,330 366,306 366,388 146,388" fill="#3593ad"/>
-<g fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-<polyline points="256,290 248,318 258,346 250,372"/><polyline points="246,292 226,322 230,352"/><polyline points="266,292 286,318 282,348"/>
+<!-- 養液 -->
+<rect y="350" width="512" height="162" fill="#2f9dba"/>
+<polygon points="0,386 512,354 512,512 0,512" fill="#2587a4"/>
+<!-- 根 -->
+<g fill="none" stroke="#e9f8f6" stroke-linecap="round">
+<path d="M256,376 C250,398 268,416 257,452" stroke-width="13"/>
+<path d="M250,378 C240,406 218,404 214,440" stroke-width="10"/><path d="M262,378 C272,408 296,402 300,438" stroke-width="10"/>
+<path d="M230,408 C214,410 194,408 184,420" stroke-width="7"/><path d="M284,408 C300,410 318,406 330,418" stroke-width="7"/>
 </g>
-<!-- 浮きトレイ -->
-<rect x="140" y="268" width="232" height="28" rx="10" fill="#f4ecdc"/>
-<rect x="140" y="284" width="232" height="12" rx="6" fill="#ddceb3"/>
-<!-- 茎 -->
-<polygon points="249,272 263,272 262,200 250,200" fill="#3f9b6b"/>
-<!-- 子葉（左）：上の面を明るく、下の面を暗く -->
-<polygon points="254,206 220,164 178,154 148,172 142,204" fill="#7fcf94"/>
-<polygon points="254,206 142,204 162,230 210,236" fill="#56ad73"/>
-<!-- 子葉（右） -->
-<polygon points="258,206 292,164 334,154 364,172 370,204" fill="#6cbf84"/>
-<polygon points="258,206 370,204 350,230 302,236" fill="#3f9b6b"/>
+<!-- 茎と子葉（先が少しへこむ丸い葉。上の面を明るく、下の面を暗く） -->
+<path d="M256,336 V214" stroke="#d3efd6" stroke-width="28"/>
+<path d="M256,214 C246,151 197,91 145,97 C121,100 109,115 114,133 C94,141 84,166 96,188 C117,228 197,242 256,214 Z" fill="#cdebd0"/>
+<path d="M256,214 C246,151 197,91 145,97 C121,100 109,115 114,133 Z" fill="#f1faec"/>
+<path d="M256,214 C266,151 315,91 367,97 C391,100 403,115 398,133 C418,141 428,166 416,188 C395,228 315,242 256,214 Z" fill="#b9e1c1"/>
+<path d="M256,214 C266,151 315,91 367,97 C391,100 403,115 398,133 Z" fill="#e6f6e4"/>
+<!-- メーターの帯（注意・適正・注意）と、適正の中の目印 -->
+<rect x="84" y="314" width="344" height="68" rx="34" fill="#fffdf8"/>
+<g clip-path="url(#band)"><rect x="101" y="331" width="310" height="34" fill="#f0bf55"/><rect x="178" y="331" width="156" height="34" fill="#4fae74"/></g>
+<rect x="242" y="304" width="28" height="88" rx="14" fill="#23302a" stroke="#fffdf8" stroke-width="8"/>
 </svg>
