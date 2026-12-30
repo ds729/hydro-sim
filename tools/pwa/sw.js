@@ -1,6 +1,6 @@
 // service worker（v1.3：ホーム画面に追加したあと、2回目からはオフラインでも遊べるように）
 // これはひな形。ビルドのときに tools/pwa/plugin.mjs が版（全ファイルの中身のハッシュ）と取っておくファイルの一覧を差し込み、dist/sw.js に書き出す
-// - 入れたとき：ビルドした全ファイル（ゲーム・遊び方のページ・.glb・書体・アイコン、約 2MB）を取っておく
+// - 入れたとき：ビルドした全ファイル（ゲーム・遊び方のページ・.glb・アイコン、約 1.8MB）を取っておく
 // - ページ（index.html）：つながれば新しい版を取りに行き（4 秒で諦める）、つながらなければ取っておいた版
 // - そのほか（ハッシュ付きの JS・CSS、.glb など）：取っておいた物を先に使う。ないときだけ取りに行って足す
 // - 新しい版が来たら、古い版の取り置きを消す（次に開いたときから新しい版）
@@ -36,15 +36,17 @@ self.addEventListener('fetch', e => {
   e.respondWith(req.mode === 'navigate' ? page(req, url) : asset(req));
 });
 
-/** ページ：新しい版を先に。つながらない・遅いときは取っておいた版（遊び方のページか、ゲーム） */
+/** ページ：新しい版を先に。つながらない・遅いときは、同じページの取っておいた版（guide/privacy.html などはその名前、index.html は「./」「guide/」で取ってある） */
 async function page(req, url) {
-  const key = new URL(url.pathname.includes('/guide/') ? 'guide/' : './', self.registration.scope).href;
+  const key = url.origin + url.pathname.replace(/index\.html$/, '');
   try {
     const res = await Promise.race([fetch(req), new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), PAGE_TIMEOUT))]);
     if (res.ok && url.search === '') (await caches.open(CACHE)).put(key, res.clone());
     return res;
   } catch {
-    return (await caches.match(key, MATCH)) ?? Response.error();
+    // 一覧にない URL（末尾の / がないなど）は、遊び方のページかゲームを出す
+    const near = new URL(url.pathname.includes('/guide') ? 'guide/' : './', self.registration.scope).href;
+    return (await caches.match(key, MATCH)) ?? (await caches.match(near, MATCH)) ?? Response.error();
   }
 }
 
