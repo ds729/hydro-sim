@@ -379,7 +379,7 @@ function landSafes(hud: DOMRect, l: number, r: number, b: number, bar: number): 
 const inset = (side: 'l' | 'r') => parseFloat(getComputedStyle(app).getPropertyValue('--s' + side)) || 0;
 
 function layout() {
-  // 部品の位置は #app の中の座標で測る（画面いっぱいに描く iOS アプリでは、時計の下に空ける余白のぶん #app が下にずれている）
+  // 部品の位置は #app の中の座標で測る（画面いっぱいに開いたときは、時計の下に空ける余白のぶん #app が下にずれている）
   const w = app.clientWidth, h = app.clientHeight, o = app.getBoundingClientRect();
   const box = (id: string) => { const r = $(id).getBoundingClientRect(); return new DOMRect(r.x - o.x, r.y - o.y, r.width, r.height); };
   const land = LAND.matches, wide = WIDE.matches, phone = MOBILE.matches && !land;

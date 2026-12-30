@@ -4,7 +4,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:calc(56px + env(safe-area-inset-top,0px))}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-/* 画面いっぱいに開く iOS アプリ・ホーム画面のアイコンでは、時計とホームバーの下に隠れないように空ける（時計の下は、流れる文字を帯で隠す） */
+/* ホーム画面のアイコンから画面いっぱいに開いたときは、時計とホームバーの下に隠れないように空ける（時計の下は、流れる文字を帯で隠す） */
 body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--b1);z-index:3}
 body{margin:0;background:var(--b1);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;font-size:16px;line-height:1.8;-webkit-text-size-adjust:100%}
