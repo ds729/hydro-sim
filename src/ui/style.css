@@ -112,7 +112,7 @@ b.ok,.tv.ok>b{color:var(--okt)}b.ng{color:var(--ngt)}
 /* ---- 操作盤の引き出し（#dt）。高さは sheet.ts が決める */
 #dt{height:0;overflow:hidden}#dt.mv{transition:height .32s var(--ease)}
 #dti{box-sizing:border-box;max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 6px}
-#gs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;white-space:nowrap;font-size:12px;line-height:1.5;color:var(--mu);font-variant-numeric:tabular-nums}#gs b{display:block;color:var(--fg);font-weight:600}
+#gs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;white-space:nowrap;font-size:12px;line-height:1.5;color:var(--mu);font-variant-numeric:tabular-nums}#gs b{display:block;color:var(--fg);font-weight:600}
 #tip{margin:12px 0;padding:10px 14px;border-radius:14px;font-size:14px;background:color-mix(in srgb,var(--ok) 13%,var(--pn))}#tip b{display:block;font-size:15px}#tip.wa{background:color-mix(in srgb,var(--wa) 16%,var(--pn))}#tip.ng{background:color-mix(in srgb,var(--ng) 16%,var(--pn))}
 #gh{display:grid;gap:8px;margin-bottom:14px;font-size:14px}#gh>div{display:grid;grid-template-columns:36px 1fr 44px;align-items:center;gap:8px}#gh b{text-align:right;font-variant-numeric:tabular-nums}
 #ch{display:block;width:100%;height:120px;margin:10px 0 8px}
@@ -239,8 +239,8 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 @media(max-width:720px){#hud{right:calc(18px + var(--sr));width:auto}}
 /* ---- 横向きスマホ：左端にタブ、その右に日数とメーター、右端に道具を置き、3D に画面の高さを全部使う（main.ts の LAND と同じ条件）。経営は棚カードが長いので、メーターは上の段。
    左右の列は端まで塗らず、角の丸い板に載せる（拡大した 3D が下に来ても読めるように）。--lw・--rw は画面の端から測った左右の列の幅 */
-/* スマホの縦：開いた詳細の下になる「自動運転中」の札は隠す */
-@media(max-width:500px){#app.dto #au{visibility:hidden}}
+/* スマホの縦と iPad の窓（幅 590 まで）：開いた詳細の下になる「自動運転中」の札は隠す */
+@media(max-width:600px){#app.dto #au{visibility:hidden}}
 @media(max-height:500px) and (min-aspect-ratio:4/3){
   :root{--cw:440px;--lw:calc(58px + max(4px,env(safe-area-inset-left,0px)));--rw:calc(72px + max(6px,env(safe-area-inset-right,0px)))}
   #hud{right:auto;width:186px;left:calc(var(--lw) + 8px);top:6px;max-height:calc(100% - 12px)}
@@ -255,7 +255,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #app.fm #bar{left:auto;right:calc(var(--rw) + 8px);top:6px}
   #bar>*{flex:none}.mt{padding:1px 6px 5px;min-height:44px}.mk{margin-top:4px}
   #grb{order:3;height:12px}#grb::before{top:3px;height:4px}#grb::after{inset:-2px 0 -30px}
-  #dti{padding-top:8px}#app.qm #bar{background:none;box-shadow:none;border:0}
+  #dti{padding-top:8px}#gs{gap:12px}#app.qm #bar{background:none;box-shadow:none;border:0}
   #app.dto #au{visibility:hidden} /* 詳細の板の下になる */
   #gd{max-width:min(360px,100%);margin-right:0}
   /* 右の道具・診断の選択肢 */
@@ -307,4 +307,6 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #app.qm :is(#clk,#qz){background:none;box-shadow:none;padding:0}#app.qm #qb{max-height:none;min-height:0}
   [data-look="panel"] #bar{border-radius:20px;border-top:0}
 }
+/* 右の列の高さが足りないとき（開いた iPhone Duo の横）：経営の養液の説明を省く（端で半分切れるため） */
+@media(min-width:900px) and (min-height:501px) and (max-height:700px) and (min-aspect-ratio:6/5){#app.fm #fsn{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

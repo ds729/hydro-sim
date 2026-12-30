@@ -469,7 +469,7 @@ const sheet = new Sheet($('dt'), $('dti'), [$('grb'), $('mt')], {
     const bar = $('bar'), st = getComputedStyle(bar), rest = parseFloat(st.paddingTop) + parseFloat(st.paddingBottom)
       + [...bar.children].reduce((a, c) => a + (c.id === 'dt' ? 0 : (c as HTMLElement).offsetHeight), 0);
     // 上は日数の行まで（半分だけ隠れると崩れて見える）
-    return bar.getBoundingClientRect().bottom - app.getBoundingClientRect().top - rest - 48;
+    return bar.getBoundingClientRect().bottom - app.getBoundingClientRect().top - rest - 42;
   },
   onChange: open => {
     app.classList.toggle('dto', open);
