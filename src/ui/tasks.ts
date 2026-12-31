@@ -2,6 +2,7 @@
 // 達成の記録と自己ベストはこのブラウザに保存する
 
 import { CROPS, SCENARIOS, scenarioById, type GoalCheck, type Scenario, type Verdict } from '../sim';
+import { cropIcon } from './cropicons';
 import { icon } from './icons';
 import type { Msg } from './bubble';
 import { qualityText, yen } from './records';
@@ -126,9 +127,9 @@ export function verdictMsg(sc: Scenario, v: Verdict, onAction: (a: string) => vo
   };
 }
 
-/** 種類・作物・案内や自動制御の有無 */
+/** 種類・作物・案内や自動制御の有無（HTML） */
 function metaText(sc: Scenario): string {
-  return [MODE[sc.mode], ...(sc.crop ? [shortName(CROPS[sc.crop].name)] : []), ...(sc.guide ? ['案内つき'] : []), ...(sc.rules ? ['自動制御'] : [])].join('・');
+  return [MODE[sc.mode], ...(sc.crop ? [`${cropIcon(sc.crop, 18)}${shortName(CROPS[sc.crop].name)}`] : []), ...(sc.guide ? ['案内つき'] : []), ...(sc.rules ? ['自動制御'] : [])].join('・');
 }
 
 /** 上に大きく出す課題：挑戦中の課題、なければまだ達成していない最初の課題。全部達成していればなし */

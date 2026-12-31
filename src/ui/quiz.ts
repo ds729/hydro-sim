@@ -5,6 +5,7 @@ import {
   answerQuiz, causeKey, createQuiz, CROPS, diagnose, nextQuestion, QUIZ_CAUSES, questionSim, quizScore,
   type Cause, type Factor, type Quiz, type SimState,
 } from '../sim';
+import { cropIcon } from './cropicons';
 import { icon } from './icons';
 import { shortName } from './result';
 import { symptomDot, symptomOf } from './symptoms';
@@ -82,7 +83,7 @@ export class QuizPanel {
     const z = this.quiz!, q = z.questions[z.index];
     this.current = questionSim(q);
     $('qh').textContent = `症状診断 ${z.index + 1} / ${z.questions.length}`;
-    $('qz').innerHTML = `<b>${shortName(CROPS[q.crop].name)}</b>（生育 ${Math.round(q.growth * 100)}%）が弱っている`;
+    $('qz').innerHTML = `<b>${cropIcon(q.crop)}${shortName(CROPS[q.crop].name)}</b>（生育 ${Math.round(q.growth * 100)}%）が弱っている`;
     this.panel(null);
   }
 

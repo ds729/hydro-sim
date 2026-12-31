@@ -1,0 +1,24 @@
+// 作物の絵（自作、色つき）。24×24。名前の隣に置いて、選ぶときに何の植物かを思い浮かべやすくする。
+// GROWN＝大きく育った姿（何の植物かの目印。どこでもこれを使う）、YOUNG＝このゲームで収穫する若い芽（3D の苗と同じ形と色。図鑑で GROWN と並べる）。
+// 収穫するのは若い芽（マイクログリーン）なので、GROWN を収穫物の絵としては使わない
+
+const GROWN: Record<string, string> = {
+  radish: '<path d="M11.8 9.6C8.8 9 6.6 6.3 7 2.2c3.4.4 5.2 3.2 4.8 7.4z" fill="#5fae45"/><path d="M12.2 9.6c-.3-3.9 1.7-6.7 5.2-6.9.1 4-2.2 6.5-5.2 6.9z" fill="#7cc65a"/><path d="M12 8.4c4.3 0 6.9 2.3 6.9 5.5 0 3.5-3 5.3-5.2 6.3-.8.4-1.2 1.3-1.7 2.6-.5-1.3-.9-2.2-1.7-2.6-2.2-1-5.2-2.8-5.2-6.3 0-3.2 2.6-5.5 6.9-5.5z" fill="#d8456c"/><path d="M7.7 13.3c.2-1.3 1.2-2.3 2.7-2.6" stroke="#f7b3c4" stroke-width="1.5" stroke-linecap="round" fill="none"/>',
+  broccoli: '<path d="M8 12.5c1.5 1.4 2 3 2 5V20a1.5 1.5 0 0 0 1.5 1.5h1A1.5 1.5 0 0 0 14 20v-2.5c0-2 .5-3.6 2-5z" fill="#a8d07a"/><g fill="#3f9152"><circle cx="7" cy="10.5" r="4"/><circle cx="17" cy="10.5" r="4"/><circle cx="12" cy="11" r="4"/><circle cx="9.2" cy="6.7" r="3.9"/><circle cx="14.8" cy="6.7" r="3.9"/></g><g fill="#6fbb73"><circle cx="9" cy="5.7" r="1.3"/><circle cx="14.8" cy="6.2" r="1.3"/><circle cx="6.4" cy="9.9" r="1.2"/><circle cx="12" cy="9.6" r="1.3"/><circle cx="17.2" cy="10" r="1.2"/></g>',
+  sunflower: '<ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#e39a14" transform="rotate(22.5 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#e39a14" transform="rotate(67.5 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#e39a14" transform="rotate(112.5 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#e39a14" transform="rotate(157.5 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#e39a14" transform="rotate(202.5 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#e39a14" transform="rotate(247.5 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#e39a14" transform="rotate(292.5 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#e39a14" transform="rotate(337.5 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#f6bd2b" transform="rotate(0 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#f6bd2b" transform="rotate(45 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#f6bd2b" transform="rotate(90 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#f6bd2b" transform="rotate(135 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#f6bd2b" transform="rotate(180 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#f6bd2b" transform="rotate(225 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#f6bd2b" transform="rotate(270 12 12)"/><ellipse cx="12" cy="5.4" rx="2.1" ry="3.7" fill="#f6bd2b" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="4.7" fill="#7b4a23"/><circle cx="12" cy="12" r="2.3" fill="#9c6431"/>',
+  pea: '<path d="M3.2 18.2C3.2 9.8 9.4 4 17.4 3.3c2.3-.2 3.5 1 3.3 3.3C20 14.6 14.2 20.8 5.8 20.8c-1.8 0-2.6-.8-2.6-2.6z" fill="#4fa443"/><g fill="#b9e07c"><circle cx="8.4" cy="15.6" r="2.7"/><circle cx="12.4" cy="11.6" r="2.9"/><circle cx="16.3" cy="7.7" r="2.5"/></g>',
+};
+
+const YOUNG: Record<string, string> = {
+  radish: '<path d="M12 21.5V11" stroke="#c9d2ad" stroke-width="2.2" stroke-linecap="round"/><path d="M12 12C8.5 12.5 3 11 2.6 6.8 2.5 4.9 4.3 4 5.6 5c1-1.4 3-1.2 3.7.3C10.6 7.5 12 9.5 12 12z" fill="#79cf55"/><path d="M12 12c3.5.5 9-1 9.4-5.2.1-1.9-1.7-2.8-3-1.8-1-1.4-3-1.2-3.7.3C13.4 7.5 12 9.5 12 12z" fill="#79cf55"/>',
+  broccoli: '<path d="M12 21.5V11" stroke="#b9c7a0" stroke-width="2.2" stroke-linecap="round"/><path d="M12 12C8.5 12.5 3 11 2.6 6.8 2.5 4.9 4.3 4 5.6 5c1-1.4 3-1.2 3.7.3C10.6 7.5 12 9.5 12 12z" fill="#4a8f5c"/><path d="M12 12c3.5.5 9-1 9.4-5.2.1-1.9-1.7-2.8-3-1.8-1-1.4-3-1.2-3.7.3C13.4 7.5 12 9.5 12 12z" fill="#4a8f5c"/>',
+  sunflower: '<path d="M12 21.5V11" stroke="#d5d0a6" stroke-width="3.2" stroke-linecap="round"/><path d="M12 12.5C7 13.5 2 11.5 1.8 8.3 1.7 5.8 5 5.2 7.5 6.3 10 7.5 11.6 9.8 12 12.5z" fill="#4f9e3c"/><path d="M12 12.5c5 1 10-1 10.2-4.2.1-2.5-3.2-3.1-5.7-2C14 7.5 12.4 9.8 12 12.5z" fill="#4f9e3c"/>',
+  pea: '<path d="M12 22V6c0-2 1-3.5 2.8-3.5 1.6 0 2.2 1.2 1.5 2.2" stroke="#8cc265" stroke-width="1.7" stroke-linecap="round" fill="none"/><g fill="#58ad48"><ellipse cx="7.6" cy="16" rx="4.2" ry="2.7" transform="rotate(20 7.6 16)"/><ellipse cx="16.4" cy="16" rx="4.2" ry="2.7" transform="rotate(-20 16.4 16)"/><ellipse cx="7.8" cy="9.5" rx="4.2" ry="2.7" transform="rotate(20 7.8 9.5)"/><ellipse cx="16.2" cy="9.5" rx="4.2" ry="2.7" transform="rotate(-20 16.2 9.5)"/></g>',
+};
+
+const svg = (body: string, size: number) => `<svg class="ci" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${body}</svg>`;
+
+/** 作物の目印。名前の隣に置く（読み上げは名前の方に任せる） */
+export const cropIcon = (id: string, size = 20): string => svg(GROWN[id], size);
+/** 収穫するときの姿（若い芽） */
+export const youngIcon = (id: string, size = 20): string => svg(YOUNG[id], size);

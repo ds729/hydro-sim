@@ -18,6 +18,8 @@ export interface CropSpec {
   name: string;
   /** 作物を選ぶときの一言（育て方の要点） */
   note: string;
+  /** 収穫する部分（画面の説明に使う。sim は使わない） */
+  part: string;
   /** 最適条件で収穫できるまでの日数 */
   days: number;
   /** once：1回収穫、repeat：連続収穫（葉物。Phase 3 以降） */

@@ -41,7 +41,7 @@ th,td{padding:6px 10px;text-align:left;vertical-align:top;border-bottom:1px soli
 tr:last-child td{border-bottom:0}
 th{background:var(--bt);white-space:nowrap}
 td small{display:block;color:var(--mu)}
-#crops td:nth-child(-n+5),#tools td:nth-child(-n+2),#tools td:last-child,#equipment td:nth-child(-n+2),#contracts td{white-space:nowrap}
+#crops td:nth-child(-n+6),#tools td:nth-child(-n+2),#tools td:last-child,#equipment td:nth-child(-n+2),#contracts td{white-space:nowrap}
 kbd{display:inline-block;min-width:1.6em;padding:0 5px;border:1px solid var(--ln);border-bottom-width:2px;border-radius:6px;background:var(--pn);font:inherit;font-size:13px;text-align:center}
 .tasks{padding-left:1.4em}.tasks li{margin:8px 0;font-size:15px}.tasks b{margin-right:6px}.tasks small{color:var(--mu);margin-right:6px}
 .tasks small::before{content:'（'}.tasks small::after{content:'）'}
@@ -58,3 +58,4 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--mu)}
 
 /* 線画 */
 .ic{display:inline-block;vertical-align:-4px;margin-right:6px}[data-ic]{color:var(--ac)}
+.ci{display:inline-block;vertical-align:-5px;margin-right:6px}

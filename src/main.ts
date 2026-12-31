@@ -24,6 +24,7 @@ import { Guide } from './ui/guide';
 import { RulePanel, activeRules, loadRuleSet } from './ui/rules';
 import { onMeter } from './ui/meters';
 import { closePage, drawTabs, markApp, openTab, pageOpen, registerApps, showApp, type TabId } from './ui/pages';
+import { cropIcon } from './ui/cropicons';
 import { icon } from './ui/icons';
 import { SpeedButton } from './ui/speed';
 import { Sheet } from './ui/sheet';
@@ -149,7 +150,8 @@ function restart(crop = s.crop.id) {
 // 作物の選択（「その他」）。育てている途中で変えるときは確かめる
 const cropBtns = Object.entries(CROPS).map(([id, c]) => {
   const b = document.createElement('button');
-  b.textContent = shortName(c.name);
+  b.className = 'nm';
+  b.innerHTML = cropIcon(id) + shortName(c.name);
   b.title = c.note;
   b.onclick = () => {
     if (id === s.crop.id) return;

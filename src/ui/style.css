@@ -39,6 +39,9 @@ b,strong,h1,h2,h3{font-weight:700}
 h3{margin:22px 4px 8px;font-size:14px;color:var(--mu);font-weight:600}
 small{display:block;color:var(--mu);font-size:13px;line-height:1.5}
 .ic{display:block;flex:none}
+/* 作物の絵（cropicons.ts）：名前の左に置く。選んでいる緑のボタンの上では緑の絵が沈むので、白い丸を敷く */
+.ci{display:inline-block;flex:none;vertical-align:-.28em;margin-right:5px}.nm{display:flex;align-items:center;justify-content:center;gap:6px}:is(.nm,.ld,.yg) .ci{margin:0}
+button.on .ci{background:#fffdf8;border-radius:50%;box-shadow:0 0 0 3px #fffdf8}
 button{position:relative;font:inherit;font-weight:600;color:var(--fg);background:var(--bt);border:0;border-radius:12px;min-height:44px;padding:8px 14px;margin:0;cursor:pointer;transition:transform .18s var(--spring),background-color .15s;-webkit-tap-highlight-color:transparent}
 @media(hover:hover){button:hover:not(:disabled){background:var(--bth)}}
 button:active:not(:disabled){transform:scale(.96);transition-duration:.05s}
@@ -148,6 +151,8 @@ summary{cursor:pointer;color:var(--ac);font-weight:600;padding:11px 0}
 .li>summary>span{flex:1;min-width:0}.li>summary b{display:block;font-size:16px;line-height:1.4}.li.un>summary b{color:var(--mu)}.li>summary em{font-style:normal;font-size:13px;color:var(--okt);white-space:nowrap}.li>summary>.ic{color:var(--mu);transition:transform .2s var(--ease)}.li[open]>summary>.ic{transform:rotate(90deg)}
 .ld{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;color:var(--tc,var(--mu));background:color-mix(in srgb,var(--tc,var(--mu)) 14%,var(--pn))}.ld .zs{margin:0;width:16px;height:16px}
 .lb{padding:0 14px 14px;font-size:15px}.lb p{margin:4px 0 8px}.mu{color:var(--mu)}.lb .wd{margin-top:4px}.lb .jw{margin:0 0 8px}
+/* 図鑑の作物：収穫する姿と、大きく育った姿 */
+.yg{display:flex;gap:10px;margin:2px 0 10px}.yg span{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:12px;background:var(--bt)}.yg b{font-size:13px;font-weight:600}
 .nx{padding:14px}.nx>b{font-size:20px}.nx p{margin:8px 0 12px;font-size:15px}
 .vt{margin-top:4px;font-size:14px}.vt>div{display:grid;grid-template-columns:7.2em 1fr auto;gap:0 8px;padding:7px 0;border-top:1px solid var(--ln)}.vt span{color:var(--mu)}.vt b{font-weight:600;font-variant-numeric:tabular-nums}.vt small{grid-column:2/-1}
 .rf{margin-top:8px;font-size:12px;line-height:1.6;color:var(--mu)}
@@ -191,12 +196,13 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 #fsr{display:flex;gap:8px;margin:8px 0}#frk{flex:1}#frk .cur{color:var(--ac)}#fem{padding:0 12px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #ftr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 /* トレイ1枚：名前・状態・育ち具合の帯。中身を書き換えても押せるように、押す相手は常にボタン */
-.ft{height:52px;padding:6px 7px;overflow:hidden;font-size:12px;line-height:1.4;text-align:left;font-variant-numeric:tabular-nums}.ft *{pointer-events:none}.ft b{display:block;letter-spacing:-.05em;white-space:nowrap}.ft small{font-size:12px;line-height:1.4;font-weight:400;opacity:1;color:var(--mu);white-space:nowrap}
+.ft{height:52px;padding:6px 7px;overflow:hidden;font-size:12px;line-height:1.4;text-align:left;font-variant-numeric:tabular-nums}.ft *{pointer-events:none}.ft b{display:block;letter-spacing:-.05em;white-space:nowrap}.ft small{letter-spacing:-.04em;font-size:12px;line-height:1.4;font-weight:400;opacity:1;color:var(--mu);white-space:nowrap}
+.ft .ci{position:absolute;right:4px;bottom:7px;margin:0}
 .ft s{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--ln)}.ft s i{display:block;height:100%;background:var(--ac)}
 .ft.empty{background:none!important;box-shadow:inset 0 0 0 1.5px var(--ln)}.ft.ripe{background:color-mix(in srgb,var(--wa) 32%,var(--pn))!important}.ft.dead{background:color-mix(in srgb,var(--ng) 24%,var(--pn))!important}:is(.ft.ripe,.ft.dead) small{color:var(--fg)}.ft.weak small{color:var(--wat)}.ft.weak s i{background:var(--wa)}
 .ft.sel{outline:2.5px solid var(--ac);outline-offset:0;z-index:1}
-#fda{display:flex;align-items:center;gap:8px;min-height:52px;margin-top:8px}#fda p{flex:1;min-width:0;margin:0;font-size:15px;line-height:1.35}#fda p small{font-size:12px;line-height:1.4}#fda>button{padding:8px 12px;white-space:nowrap}
-.fsw{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fsw button{min-height:44px;padding:4px 0;font-size:12px;line-height:1.35;white-space:nowrap}.fsw b{letter-spacing:-.04em}.fsw small{font-size:12px;line-height:1.35}.fsw .fe2{display:none}
+#fda{display:flex;align-items:center;gap:8px;min-height:67px;margin-top:8px}#fda p{flex:1;min-width:0;margin:0;font-size:15px;line-height:1.35}#fda p small{font-size:12px;line-height:1.4}#fda>button{padding:8px 12px;white-space:nowrap}
+.fsw{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fsw .ci{display:block;margin:0 auto 1px}.fsw button{min-height:44px;padding:5px 0;font-size:12px;line-height:1.35;white-space:nowrap}.fsw b{letter-spacing:-.04em}.fsw small{font-size:12px;line-height:1.35}.fsw .fe2{display:none}
 #fsn{box-sizing:border-box;min-height:55px;padding:10px 6px 0;font-size:13px}
 
 /* ---- 下の吹き出し（#gd）：案内・観察メモ・警報・結果 */
@@ -204,7 +210,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
 .gdno #gd{display:none!important}
 #gd.t-guide{--sp:var(--wat)}#gd.t-alarm{--sp:var(--ngt)}#gd.t-offer{--sp:var(--au)}
 #gd .spk{font-size:13px;font-weight:700;color:var(--sp);margin-bottom:2px}
-.gdb{overflow-y:auto;min-height:0;overscroll-behavior:contain}.gdb p{margin:4px 0}.gdb>b:first-child{font-size:17px}.gdb h2{margin:0 0 4px;font-size:22px}.gdb p+b{display:inline-block;margin-top:6px}.gda{margin-top:10px}.gda>small{margin:8px 0 4px}.gda .g3 button{padding:8px 0;font-size:14px;white-space:nowrap}.gda .g button:last-child:nth-child(odd){grid-column:1/-1}
+.gdb{overflow-y:auto;min-height:0;overscroll-behavior:contain}.gdb p{margin:4px 0}.gdb>b:first-child{font-size:17px}.gdb h2{margin:0 0 4px;font-size:22px}.gdb p+b{display:inline-block;margin-top:6px}.gda{margin-top:10px}.gda>small{margin:8px 0 4px}.gda .g3:has(.nm){grid-template-columns:repeat(3,auto);gap:6px}.gda .g3 .nm{gap:3px;letter-spacing:-.04em}.gda .g3 button{padding:8px 0;font-size:14px;white-space:nowrap}.gda .g button:last-child:nth-child(odd){grid-column:1/-1}
 .gdf{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px}.gdf button{min-width:96px}.gdf .gpg{margin-right:auto}
 .gtt{position:absolute;left:20px;right:20px;bottom:4px;height:3px;border-radius:2px;background:var(--sp);opacity:.45;transform-origin:left;transform:scaleX(0)}#gd.tt .gtt{animation:ttl var(--ttl) linear forwards}@keyframes ttl{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 #gd .ls{font-size:14px;margin:10px 0 4px}#gd .ls b{display:block;color:var(--mu);font-weight:600}#gd table{width:100%;margin:0 0 6px;font-size:14px;border-collapse:collapse}#gd td{padding:2px 0}#gd td:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -245,7 +251,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   :root{--cw:440px;--lw:calc(58px + max(4px,env(safe-area-inset-left,0px)));--rw:calc(72px + max(6px,env(safe-area-inset-right,0px)))}
   #hud{right:auto;width:186px;left:calc(var(--lw) + 8px);top:6px;max-height:calc(100% - 12px)}
   #app.qm #hud{width:220px}#app.fm #hud{width:216px}
-  #clk{font-size:20px}#cn{font-size:13px}#crp .bar{margin-top:4px}
+  #clk{font-size:20px}#cn{font-size:13px;letter-spacing:-.03em}#cn .ci{width:15px;height:15px;margin-right:3px}#crp .bar{margin-top:4px}
   /* 左上の札はメーターの下から（メーターは #bar にあるので、その高さを空ける） */
   #crp{margin-bottom:152px}
   /* メーター（縦に3つ）。詳細は右へ広がって下へ開く */
@@ -271,9 +277,11 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   #app.fm #fcp{height:44px;margin-top:-8px}#fmo,#fat,#fsr,#app.fm.sol #fsn{display:none}#fcash{font-size:17px}
   #app.fm .cap{position:absolute;right:0;top:25px;gap:6px}#fms,#frn{min-height:44px;padding:2px 0;width:62px;line-height:1.25}#frn{width:44px}#frn:not(:empty),#fag{display:block}#fag{font-size:11px;line-height:1.2;white-space:nowrap}
   #app.fm #fh{position:fixed;left:calc(var(--lw) + 8px);top:calc(78px + env(safe-area-inset-top,0px));width:216px;max-height:calc(100% - 82px - env(safe-area-inset-top,0px));box-sizing:border-box;overflow-y:auto;padding:6px;border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
-  #ftr,#app.fm.sol #ftr{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ft{height:44px;padding:4px 8px}.ft s{height:4px}
+  #ftr,#app.fm.sol #ftr{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ft{height:44px;padding:4px 8px}.ft .ci{right:6px;bottom:5px}.ft s{height:4px}
   #fda,#app.fm.sol #fda{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;min-height:84px}#fda p{flex:0 0 100%}#fda>button{flex:1;padding:0}
-  .fsw{grid-template-columns:1.25fr 1.25fr 1fr;gap:4px}.fsw .fe2{display:block;grid-column:span 2;font-size:13px}
+  /* 低いので、絵は見込み利益の左に小さく。作物は2列、「空き N枚を全部」は右の列に縦長 */
+  .fsw{grid-template-columns:1.25fr 1.25fr 1fr;gap:4px}.fsw:not(:has(.fe2)){grid-template-columns:1fr 1fr}.fsw .fe2{display:block;grid-area:1/3/3/4;padding:0 6px;font-size:13px;white-space:normal;word-break:keep-all}
+  .fsw [data-sow]{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;align-items:center;gap:0 3px;padding:0}.fsw [data-sow] b{grid-area:1/1/2/3}.fsw small{letter-spacing:-.04em}.fsw .ci{width:16px;height:16px;margin:0}
   #app.fm:not(.sol) #tls{display:grid}
   #app.fm #hx{position:absolute;left:calc(100% + 8px);top:56px;display:flex;flex-direction:column;gap:6px;width:min(300px,calc(100vw - var(--lw) - var(--rw) - 240px))}
   .th>b:first-child{white-space:normal;line-height:1.35}
@@ -287,7 +295,7 @@ table.es{width:100%;font-size:13px;margin-top:6px;font-variant-numeric:tabular-n
   .tl em{display:none}#tls .tl b{width:40px;height:40px}
   .ft{height:38px;padding:2px 8px}.ft::after{content:'';position:absolute;inset:-3px}#app.fm #fh{padding:4px 6px}#app.fm #fda{min-height:0}#fda p:not(:only-child),#fda p small{display:none}
   #app.fm #fda:has(.fsw){position:fixed;left:calc(var(--lw) + 232px);bottom:calc(8px + env(safe-area-inset-bottom,0px));width:168px;margin:0;padding:6px;box-sizing:border-box;border-radius:16px;background:var(--pn);box-shadow:0 2px 10px var(--sh)}
-  .fsw{grid-template-columns:1fr 1fr}
+  .fsw{grid-template-columns:1fr 1fr}.fsw .fe2{grid-area:3/1/4/3}
   #app.qm{--rw:calc(248px + max(6px,env(safe-area-inset-right,0px)))}#app.qm #qb{width:248px}#qb .jw{margin-bottom:4px}.qs{display:none!important}
 }
 /* ---- 横長の大きい画面（PC・iPad の横・開いた iPhone Duo の横。main.ts の WIDE と同じ条件）：操作盤を右の列に置き、3D に高さを全部使う。

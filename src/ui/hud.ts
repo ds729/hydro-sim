@@ -3,6 +3,7 @@
 import { LIGHT, TRACE_HOURS, cropSpec, dayOf, diagnose, isLit, mixing, powered, valuesOf, type CropSpec, type DoseSupply, type Factor, type SimEvent, type SimState } from '../sim';
 import { icon } from './icons';
 import { journalHtml } from './journal';
+import { cropIcon } from './cropicons';
 import { bandState, meters, setClock } from './meters';
 import { shortName } from './result';
 import { autoHtml } from './rules';
@@ -78,7 +79,7 @@ export class Hud {
     meters().update({ values, bands: spec.bands, ahead, stale, title: this.meterTitle });
     setClock($('day'), `${dy}日目 ${s.hour % 24}時${icon(stale ? 'bolt' : lit ? 'sun' : 'moon', 20)}`);
     $('day').title = stale ? '停電中：照明とポンプが止まっている' : lit ? `照明 点灯中（${LIGHT.on}〜${LIGHT.off}時）` : `照明 消灯中（${LIGHT.off}〜${LIGHT.on}時）。夜は吸水が少ない`;
-    setClock($('cn'), `${shortName(spec.name)}・${leftText(s, spec)}`);
+    setClock($('cn'), `${cropIcon(s.crop.id, 18)}${shortName(spec.name)}・${leftText(s, spec)}`);
     $('gb').style.width = s.crop.growth * 100 + '%';
     if (document.getElementById('app')!.classList.contains('dto')) this.detail(s, spec, values, ahead);
     const last = s.log.at(-1);

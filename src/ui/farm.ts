@@ -7,6 +7,7 @@ import {
   type Band, type Contract, type EquipmentId, type Factor, type FarmCommand, type FarmState, type Ledger,
   type SimState, type Tray,
 } from '../sim';
+import { cropIcon } from './cropicons';
 import { icon } from './icons';
 import { meters, setClock } from './meters';
 import { WD, cropName, logHtml, signed, when, yen } from './farmlog';
@@ -193,8 +194,8 @@ export class FarmPanel {
     r.slots.forEach((t, i) => {
       const k = kindOf(t), b = this.trayBtns[i], name = t ? cropName(t.crop.id) : '空き', pc = t ? Math.round(t.crop.growth * 100) : 0;
       const weak = !!t && k === 'grow' && t.crop.health < 50, over = !!t && k === 'ripe' && freshness(t, f.hour) < 1;
-      const state = !t ? '播く' : k === 'dead' ? '枯れた' : k === 'ripe' ? (over ? '育ちすぎ' : '収穫できる') : `${pc}%${weak ? ' 弱い' : ''}`;
-      setHtml(b, `<b>${name}</b><small>${state}</small>${k === 'grow' ? `<s><i style="width:${pc}%"></i></s>` : ''}`);
+      const state = !t ? '播く' : k === 'dead' ? '枯れた' : k === 'ripe' ? (over ? '育ちすぎ' : '収穫どき') : `${pc}%${weak ? ' 弱い' : ''}`;
+      setHtml(b, `<b>${name}</b><small>${state}</small>${t ? cropIcon(t.crop.id, 18) : ''}${k === 'grow' ? `<s><i style="width:${pc}%"></i></s>` : ''}`);
       b.title = b.ariaLabel = `トレイ${i + 1}：${name}${t ? `・${k === 'grow' ? '生育 ' : ''}${state}` : ''}`;
       const sel = this.all ? !t : i === this.slot;
       b.className = `ft ${k}${weak ? ' weak' : ''}${sel ? ' sel' : ''}`;
@@ -215,13 +216,13 @@ export class FarmPanel {
       const contracts = contractsOf(f).filter(c => !f.contracts[c.id].lost);
       html = '<div class="fsw">' + Object.keys(B.crops).map(id => {
         const e = trayEstimate(id, B, f.equipment, contracts), best = signed(Math.max(...e.outlets.map(o => o.profit)));
-        return `<button data-sow="${id}" title="${cropName(id)}を播く。${CROPS[id].note}。種と培地 ${yen(e.cost.seed + e.cost.medium)}・1トレイの見込み利益の最大 ${best}"><b>${cropName(id)}</b><small>${best}</small></button>`;
-      }).join('') + (n('empty') > 1 ? `<button data-em="1" class="fe2${this.all ? ' on' : ''}">空き ${n('empty')}枚を全部</button>` : '') + '</div>';
+        return `<button data-sow="${id}" title="${cropName(id)}を播く。${CROPS[id].note}。種と培地 ${yen(e.cost.seed + e.cost.medium)}・1トレイの見込み利益の最大 ${best}">${cropIcon(id, 24)}<b>${cropName(id)}</b><small>${best}</small></button>`;
+      }).join('') + (n('empty') > 1 ? `<button data-em="1" class="fe2${this.all ? ' on' : ''}">空き ${n('empty')}枚を<wbr>全部</button>` : '') + '</div>';
     } else {
-      const name = cropName(t.crop.id);
+      const name = `${cropIcon(t.crop.id)}${cropName(t.crop.id)}`;
       if (k === 'grow') {
         const eta = farmDay({ ...f, hour: t.sownAt + CROPS[t.crop.id].days * 24 });
-        html = info(name, `${vigor(t.crop.health)}・播いて ${((f.hour - t.sownAt) / 24).toFixed(1)}日・順調なら ${eta}日目に育ち終わる`);
+        html = info(name, `${vigor(t.crop.health)}・播いて ${((f.hour - t.sownAt) / 24).toFixed(1)}日・順調なら ${eta}日目に若い芽で収穫`);
       } else if (k === 'ripe') {
         const left = t.ripeAt! / 24 + B.crops[t.crop.id].windowDays - f.hour / 24, fr = freshness(t, f.hour);
         html = info(name, fr < 1 ? `価値 −${Math.round((1 - fr) * 100)}%・あと ${(left + B.overgrowDiscardDays).toFixed(1)}日で売れない` : `${vigor(t.crop.health)}・適期はあと ${left.toFixed(1)}日`)
@@ -244,12 +245,12 @@ export class FarmPanel {
     }
     const stock = Object.entries(by).map(([id, s]) => {
       const kp = Math.min(s.g, keep[id] ?? 0), free = s.g - kp;
-      return `<div class="fs"><b>${cropName(id)}</b> ${s.g.toFixed(0)}g<small>期限 ${when(s.exp)}${kp ? `・取り置き ${kp.toFixed(0)}g` : ''}</small>`
+      return `<div class="fs"><b>${cropIcon(id)}${cropName(id)}</b> ${s.g.toFixed(0)}g<small>期限 ${when(s.exp)}${kp ? `・取り置き ${kp.toFixed(0)}g` : ''}</small>`
         + (free > 0.5 ? `<button data-ws="${id}">卸に出す ${free.toFixed(0)}g</button>` : '') + '</div>';
     }).join('');
     setHtml($('fst'), stock || '<div class="fs"><small>なし。収穫すると入る（直売は毎日 古い在庫から売れる）</small></div>');
     // 契約：評判、届いている申し出（受ける・断る）、結んでいる契約の次の納品日・欠品
-    const today = farmDay(f), terms = (c: Contract) => `${cropName(c.crop)} ${c.grams}g・毎週${WD[c.weekday]}`;
+    const today = farmDay(f), terms = (c: Contract) => `${cropIcon(c.crop, 18)}${cropName(c.crop)} ${c.grams}g・毎週${WD[c.weekday]}`;
     $('frp').textContent = `評判 ${f.reputation}`;
     const offers = B.offers.filter(o => f.offers[o.id] === 'pending').map(o =>
       `<div class="fs fo2"><b>${o.name}</b> ${terms(o)}<em class="zb">申し出</em><small>${o.pricePer100g ? `${yen(o.pricePer100g)}/100g・` : ''}${o.note ?? ''}。受けると ${today + B.offerLeadDays}日目から納品</small>`
@@ -331,11 +332,11 @@ function estHtml(f: FarmState): string {
       return `<tr><td>${label}</td><td>${yen(o.net)}</td><td class="${o.profit < 0 ? 'ng' : 'ok'}">${signed(o.profit)}</td></tr>`;
     }).join('');
     return {
-      lead: lead('sprout', 'var(--ac)'), title: cropName(id), sub: `${e.days}日・${e.yieldG}g`, mark: `<span class="${best < 0 ? 'ng' : ''}">最大 ${signed(best)}</span>`, open: i === 0,
+      lead: `<i class="ld">${cropIcon(id, 26)}</i>`, title: cropName(id), sub: `${e.days}日・${e.yieldG}g`, mark: `<span class="${best < 0 ? 'ng' : ''}">最大 ${signed(best)}</span>`, open: i === 0,
       body: `<small>費用 ${yen(c.total)}（種 ${yen(c.seed)}・培地 ${yen(c.medium)}・電気代 ${yen(c.power)}）</small>`
         + `<table class="es"><tr><th>販路</th><th>手取り</th><th>利益</th></tr>${rows}</table>`,
     };
-  })) + `<small class="zn">等級 A・健康に育った1トレイの見込み。手取り＝売上−包装費。直売は1日 ${B.directDemandGPerDay}g しか売れないので、日持ちの間に売れる分（ほかの在庫と取り合う）。家賃・養液・作業時間は含まない。電気代は棚1台の分をトレイ8枚で割った日割り。</small>`;
+  })) + `<small class="zn">どれもマイクログリーン（若い芽で収穫する野菜）。等級 A・健康に育った1トレイの見込み。手取り＝売上−包装費。直売は1日 ${B.directDemandGPerDay}g しか売れないので、日持ちの間に売れる分（ほかの在庫と取り合う）。家賃・養液・作業時間は含まない。電気代は棚1台の分をトレイ8枚で割った日割り。</small>`;
 }
 
 /** 設備（1行に値段か導入済み、押すと効果と「買う」）。open は開いておく設備 */

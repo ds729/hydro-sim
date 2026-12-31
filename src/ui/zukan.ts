@@ -4,6 +4,7 @@
 import zukanJson from '../data/zukan.json';
 import { BUSINESS, CROPS, FACILITY, SCENARIOS, SUPPLIES, type EquipmentId, type Factor, type SupplyId } from '../sim';
 import { clearBests, getBests, qualityText, yen } from './records';
+import { cropIcon, youngIcon } from './cropicons';
 import type { IconName } from './icons';
 import { lead, listHtml, type Row } from './rows';
 import { shortName } from './result';
@@ -134,8 +135,9 @@ function entry(on: boolean, r: Omit<Row, 'body' | 'dim'>, body: () => string): R
 function cropHtml(): string {
   return listHtml('zk', Object.entries(CROPS).map(([id, c]) => {
     const z = ZUKAN.crops[id], b = BUSINESS.crops[id];
-    return entry(seen.crops.includes(id), { lead: `<i class="ld"><i class="zs" style="background:${c.look.leaf};border-color:${c.look.stem}"></i></i>`, title: shortName(c.name), sub: `収穫まで ${c.days}日`, mark: '育てた' }, () =>
-      `<p>${c.note}</p>` + table(valueLine('収穫まで', `${c.days}日`, z.days)
+    return entry(seen.crops.includes(id), { lead: `<i class="ld">${cropIcon(id, 26)}</i>`, title: shortName(c.name), sub: `収穫まで ${c.days}日`, mark: '育てた' }, () =>
+      `<div class="yg"><span>${youngIcon(id, 40)}<b>収穫する姿</b></span><span>${cropIcon(id, 40)}<b>大きく育った姿</b></span></div>`
+      + `<p>マイクログリーン（若い芽を食べる野菜）として育て、${c.part}を刈り取る。大きく育った姿は、何の植物かの目印。</p><p>${c.note}</p>` + table(valueLine('収穫まで', `${c.days}日`, z.days)
         + BANDS.map(([k, label, unit]) => valueLine(`${label} 適正`, `${c.bands[k][1].toFixed(1)}〜${c.bands[k][2].toFixed(1)}${unit}`, z[k])).join('')
         + valueLine('1トレイの収量', `${c.yieldG}g`, z.yield) + valueLine('直売の単価', `${c.pricePer100g.toLocaleString()}円/100g`, z.price)
         + valueLine('種（1トレイ）', `${b.seedG}g・${Math.round(b.seedG * b.seedYenPerG)}円`, z.seed)));
@@ -180,12 +182,12 @@ function recordHtml(): string {
   }).join('');
   const grow = Object.entries(CROPS).map(([id, c]) => {
     const g = b.grow[id];
-    return `<tr class="${g ? '' : 'un'}"><td>${shortName(c.name)}${g ? `<small>収穫 ${g.harvests}回</small>` : ''}</td>`
+    return `<tr class="${g ? '' : 'un'}"><td>${cropIcon(id, 18)}${shortName(c.name)}${g ? `<small>収穫 ${g.harvests}回</small>` : ''}</td>`
       + `<td>${g ? `${qualityText(g.quality)}<br>利益 ${yen(g.profit)}` : '—'}</td></tr>`;
   }).join('');
   const auto = Object.entries(CROPS).map(([id, c]) => {
     const a = b.auto[id];
-    return `<tr class="${a ? '' : 'un'}"><td>${shortName(c.name)}${a ? `<small>無人で収穫 ${a.runs}回</small>` : ''}</td>`
+    return `<tr class="${a ? '' : 'un'}"><td>${cropIcon(id, 18)}${shortName(c.name)}${a ? `<small>無人で収穫 ${a.runs}回</small>` : ''}</td>`
       + `<td>${a ? `${qualityText(a.quality)}${a.supplies !== null ? `<br>S の最少：資材費 ${yen(a.supplies)}・操作 ${a.ops}回` : ''}` : '—'}</td></tr>`;
   }).join('');
   const q = b.quiz, f = b.farm;

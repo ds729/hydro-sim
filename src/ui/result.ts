@@ -2,6 +2,7 @@
 
 import { CROPS, type Result } from '../sim';
 import type { Msg } from './bubble';
+import { cropIcon } from './cropicons';
 import { SYMPTOMS, symptomDot } from './symptoms';
 
 /** 品質を下げた原因（品質の低下分が 1% 以上のものを大きい順に3つまで） */
@@ -14,8 +15,8 @@ function lossHtml(r: Result): string {
   }).join('<br>') + '</div>';
 }
 
-const TITLE: Record<Result['outcome'], (r: Result) => [string, string]> = {
-  harvest: r => ['収穫できました', `等級 ${r.grade}（品質 ${(r.quality * 100).toFixed(0)}%）`],
+const TITLE: Record<Result['outcome'], (r: Result, crop: string) => [string, string]> = {
+  harvest: (r, crop) => ['収穫できました', `${CROPS[crop].part}を刈り取りました。<br>等級 ${r.grade}（品質 ${(r.quality * 100).toFixed(0)}%）`],
   dead: () => ['枯死しました', '健康度が0になりました。'],
   late: () => ['収穫に至りませんでした', '成長が遅れすぎました。'],
 };
@@ -26,7 +27,7 @@ const TITLE: Record<Result['outcome'], (r: Result) => [string, string]> = {
  * 課題中は task を渡し、課題の判定（verdictHtml）を足し、選択肢を actions（ボタンは data-ta）に替える。note は自己ベストの更新など
  */
 export function resultMsg(r: Result, crop: string, onRestart: (crop: string) => void, task?: { html: string; actions: string; onAction: (a: string) => void }, note = ''): Msg {
-  const [title, sub] = TITLE[r.outcome](r), c = r.costs, yen = (v: number) => `¥${Math.round(v).toLocaleString()}`;
+  const [title, sub] = TITLE[r.outcome](r, crop), c = r.costs, yen = (v: number) => `¥${Math.round(v).toLocaleString()}`;
   // 利益は先頭に（低い画面では表の下の方がスクロールしないと見えない）
   const money = '<table>'
     + `<tr><td><b>利益</b></td><td><b>${r.profit < 0 ? '−' : ''}${yen(Math.abs(r.profit))}</b></td></tr>`
@@ -36,7 +37,7 @@ export function resultMsg(r: Result, crop: string, onRestart: (crop: string) => 
     + '</table><small class="rn">家賃・人件費は含めない。経営モードと同じ単価・費用（推定）</small>';
   const actions = task ? task.actions : `<button data-crop="${crop}" class="wd on">もう一度育てる</button>`
     + `<small>別の作物で</small><div class="g3">${Object.entries(CROPS).filter(([id]) => id !== crop)
-      .map(([id, c]) => `<button data-crop="${id}">${shortName(c.name)}</button>`).join('')}</div>`;
+      .map(([id, c]) => `<button data-crop="${id}" class="nm">${cropIcon(id, 18)}${shortName(c.name)}</button>`).join('')}</div>`;
   return {
     key: `result:${r.outcome}:${crop}:${r.quality}:${r.profit}`, speaker: '栽培日誌', tone: 'result', prio: 40, closable: false,
     pages: [`<h2>${title}</h2><div>${sub}</div>${note}${lossHtml(r)}`, `<div class="rs">${money}${task?.html ?? ''}</div>`], actions,
